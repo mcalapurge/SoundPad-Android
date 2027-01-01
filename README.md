@@ -121,10 +121,12 @@ Open the project in Android Studio with JDK 17, the Android SDK, NDK and CMake i
 
 ## Tests
 
-`tools/test.sh` runs everything in about a minute. Start an emulator first (Android Studio > Device Manager). A real device is never used: the tests refuse to start on one.
+`tools/test.sh` runs everything in about two minutes. Start an emulator first (Android Studio > Device Manager). A real device is never used: the tests refuse to start on one.
 
-- **Sound engine**, on this computer: tuning, aliasing, filters, drums, effects, timing, automation and the heaviest load (`tools/native/check.cpp`).
+- **Sound engine**, on this computer: tuning, aliasing, filters, drums, effects, arpeggios, timing, automation, impossible samples and the heaviest load (`tools/native/check.cpp`).
 - **Logic**: scales, chords, makers, saving, values and WAV files.
-- **The app on the emulator**: playing, piano roll, steps, knobs, button mapping, recording, samples, song, export and 6000 random inputs.
+- **The app on the emulator**: playing, piano roll, steps, knobs, button mapping, recording, samples, song, export, every menu and question of every page, and 6000 random inputs.
+
+GitHub runs the first two on every pull request, the engine with memory checks, and builds the app. The emulator tests need an arm64 emulator, so they run on your computer only. `ANDROID_SERIAL=emulator-5554 ./gradlew -Pcoverage :app:createDebugCoverageReport` shows which lines they reach.
 
 The emulator tests replace the installed SoundPad on the emulator and erase its projects there.
