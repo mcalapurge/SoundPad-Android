@@ -132,6 +132,6 @@ The open project is kept when you leave the app. SETUP > Project saves it under 
 - **Logic**: scales, chords, makers, saving, values and WAV files.
 - **The app on the emulator**: playing, piano roll, steps, knobs, button mapping, recording, samples, song, export, every menu and question of every page, and 6000 random inputs.
 
-GitHub runs the first two on every pull request, the engine with memory checks, and builds the app. The emulator tests need an arm64 emulator, so they run on your computer only. `./gradlew -Pcoverage :app:createDebugCoverageReport` shows which lines they reach.
+GitHub runs the first two on every pull request, the engine with memory checks, and builds the app. The emulator tests need an arm64 emulator, so they run on your computer only. `ANDROID_SERIAL=emulator-5554 ./gradlew -Pcoverage :app:createDebugCoverageReport` shows which lines they reach.
 
 The emulator tests replace the installed SoundPad on the emulator and erase its projects there.
