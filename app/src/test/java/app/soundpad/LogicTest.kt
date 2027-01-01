@@ -1,0 +1,41 @@
+package app.soundpad
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+
+class LogicTest {
+    private val minor = Theory.SCALES[0]; private val major = Theory.SCALES[1]
+
+    @Test fun chordsAreNamedAndBuiltCorrectly() {
+        assertEquals(listOf(57, 60, 64), Theory.chord(Chord(0), 9, minor)); assertEquals("Am", Theory.chordName(Chord(0), 9, minor)); assertEquals("F", Theory.chordName(Chord(5), 9, minor))
+        assertEquals("Bdim", Theory.chordName(Chord(6), 0, major)); assertEquals("G7", Theory.chordName(Chord(4, 1), 0, major)); assertEquals("Cmaj7", Theory.chordName(Chord(0, 1), 0, major)); assertEquals(listOf(60, 64, 67), Theory.stackOn(60, 0, 0, major)); assertEquals(listOf(69, 72, 76), Theory.stackOn(69, 0, 9, minor))
+    }
+    @Test fun degreesAndSnapStayInScale() {
+        for (s in Theory.SCALES) for (root in 0..11) { for (d in -10..20) assertTrue(Theory.inScale(Theory.degree(d, 4, root, s), root, s)); for (p in 20..100) { assertTrue(Theory.inScale(Theory.snap(p, root, s), root, s)); assertTrue(Theory.step(p, 1, root, s) > p) } }
+    }
+    @Test fun voicesMoveLittle() { val v = Theory.voices(listOf(Chord(0), Chord(5), Chord(2), Chord(6)), 9, minor, 3, false); for (i in 1 until v.size) assertTrue(kotlin.math.abs(v[i].average() - v[i - 1].average()) < 5) }
+    @Test fun makersFillClipsInsideTheScale() {
+        for (seed in 1..60) for ((k, s) in Theory.SCALES.withIndex()) {
+            val ch = Theory.progression(seed % Theory.STYLES.size, 4, -1, s, seed); assertEquals(4, ch.size); val m = Theory.melody(ch, 4, .6f, .5f, .7f, 4, seed % 12, s, seed)
+            assertTrue("scale $k seed $seed", m.isNotEmpty()); for (n in m) { assertTrue(Theory.inScale(n.pitch, seed % 12, s)); assertTrue(n.start >= 0 && n.start + n.len <= 4 * BAR && n.len > 0) }
+            for (b in Theory.BASSES.indices) for (n in Theory.bass(ch, 4, b, 1, seed % 12, s, seed)) assertTrue(n.start < 4 * BAR && n.pitch in 12..72)
+            for (g in Theory.GROOVES.indices) { val d = Theory.drums(g, 2, .8f, seed); assertEquals(d.size, d.distinctBy { it.start to it.pitch }.size); assertTrue(d.all { it.pitch in 0 until PADS && it.start < 2 * BAR && it.vel in 1..127 }) } }
+    }
+    @Test fun suggestionsPreferChordTonesInKey() { val s = Theory.suggest(listOf(69, 71), setOf(60, 64, 67), 0, major, true); val best = s.indices.maxBy { s[it] }; assertTrue("$best", best % 12 in setOf(0, 4, 7)); assertEquals(0f, s[61], 0f) }
+    @Test fun sameSeedSameTune() { val c = listOf(Chord(0)); assertEquals(Theory.melody(c, 4, .5f, .5f, .5f, 4, 0, minor, 9), Theory.melody(c, 4, .5f, .5f, .5f, 4, 0, minor, 9)) }
+
+    @Test fun projectsSurviveSaving() {
+        val p = Demo.make(); p.tracks[1].samples[3] = "Snap.wav"; p.tracks[2].clips[1]!!.lane(P.RES)[5] = .7f; val q = Project.parse(p.json()); assertEquals(p.json(), q.json()); assertEquals(p.tracks[2].clips[1]!!.notes, q.tracks[2].clips[1]!!.notes); assertTrue(q.tracks[2].clips[1]!!.lanes[P.RES]!![4].isNaN()); assertEquals(.7f, q.tracks[2].clips[1]!!.lanes[P.RES]!![5], 1e-4f)
+        for (b in 0 until BUSES) for (i in 0 until NP) assertEquals("bus $b value $i", p.v(b)[i], q.v(b)[i], 1e-4f)
+    }
+    @Test fun damagedValuesArePulledBack() { val t = Demo.make().json().replace("\"bpm\":126", "\"bpm\":99999").replace(Regex("\"21\":(\\d)"), "\"21\":9$1"); val p = Project.parse(t); assertEquals(240f, p.bpm, 0f); for (x in p.tracks) assertTrue(x.v[P.CUT] in 0f..1f) }
+    @Test fun everyValueHasASensibleSpec() { for (b in 0 until BUSES) { val v = Params.defaults(b); for (type in Params.FX.indices) { Params.load(v, 0, type); for (i in 0 until NP) { val s = Params.spec(b, i, v); assertTrue(s.min < s.max); assertTrue("$b $i ${s.name}", s.def in s.min..s.max); assertTrue(s.text(s.min).isNotEmpty() && s.text(s.max).isNotEmpty()) } } }; for (x in Presets.SYNTH + Presets.KITS) { val t = Track("", 0); Params.defaults(0).copyInto(t.v); Presets.apply(t, x); for ((id, v) in x.v.toMap()) assertEquals("${x.name} $id", v, t.v[id], 1e-5f) } }
+    /** Numbers in Params.kt and core.h have to agree, or knobs would turn the wrong thing. */
+    @Test fun numbersMatchTheEngine() {
+        val src = File("src/main/cpp/core.h").readText().replace(Regex("//.*"), ""); var n = 0; val ids = HashMap<String, Int>(); for (e in src.substringAfter("enum P {").substringBefore("}").split(',')) { val x = e.trim(); if (x.isEmpty()) continue; if ('=' in x) n = x.substringAfter('=').trim().toInt(); ids[x.substringBefore('=').trim()] = n++ }
+        val k = mapOf("A_TYPE" to P.A, "B_TYPE" to P.B, "SUB" to P.SUB, "F_TYPE" to P.F_TYPE, "CUT" to P.CUT, "F_KEY" to P.F_KEY, "AMP_A" to P.AMP_A, "FIL_R" to P.FIL_R, "L1_SHAPE" to P.L1, "L2_SHAPE" to P.L2, "MODE" to P.MODE, "GAIN" to P.GAIN, "ARP_GATE" to P.ARP_GATE, "HP_CUT" to P.HP_CUT, "HP_RES" to P.HP_RES, "T_TYPE" to P.T_TYPE, "VOL" to P.VOL, "SOLO" to P.SOLO, "FX0" to P.FX, "DRUM0" to P.DRUM, "ENV_PITCH" to P.ENV_PITCH); for ((a, b) in k) assertEquals(a, b, ids[a])
+    }
+    @Test fun clipsDoubleAndResize() { val c = Clip(BAR, arrayListOf(Note(0, 24, 60), Note(192, 24, 62))); c.lane(21)[3] = .5f; c.double(); assertEquals(4, c.notes.size); assertEquals(BAR * 2, c.len); assertEquals(.5f, c.lanes[21]!![19], 0f); c.resize(BAR); assertEquals(16, c.lanes[21]!!.size) }
+    @Test fun wavRoundTrip() { val f = File.createTempFile("wav", ".wav"); val a = FloatArray(1000) { kotlin.math.sin(it / 9f) * .8f }; Wav.write(f, Pcm(a, a, 44100)); val b = Wav.read(f); assertEquals(44100, b.rate); for (i in a.indices) assertEquals(a[i], b.l[i], 1e-5f); f.delete() }
+}

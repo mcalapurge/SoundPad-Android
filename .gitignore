@@ -1,0 +1,30 @@
+# Gradle / Kotlin build output
+.gradle/
+.kotlin/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE and machine-specific
+.idea/
+*.iml
+local.properties
+
+# OS
+.DS_Store
+._*
+
+# Packaged apps
+*.apk
+*.aab
+
+# Signing keys and secrets
+*.jks
+*.keystore
+keystore.properties
+.env
+
+# Crash and heap dumps
+*.hprof
+hs_err_pid*
