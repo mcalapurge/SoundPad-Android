@@ -8,7 +8,7 @@
 
 Clips and a song timeline, piano roll and step grid, synths, drums, effects, a mixer and tape.
 
-![Android 14+](https://img.shields.io/badge/Android-14%2B-8BD17C?style=flat-square&labelColor=1c1c1c) ![Made for RG477V](https://img.shields.io/badge/made%20for-RG477V-FFAD56?style=flat-square&labelColor=1c1c1c) ![Screen 1280x960](https://img.shields.io/badge/screen-1280%C3%97960-4FC1E0?style=flat-square&labelColor=1c1c1c) ![Version 1.1 beta](https://img.shields.io/badge/version-1.1%20beta-C58AEC?style=flat-square&labelColor=1c1c1c)
+![Android 14+](https://img.shields.io/badge/Android-14%2B-8BD17C?style=flat-square&labelColor=1c1c1c) ![Made for RG477V](https://img.shields.io/badge/made%20for-RG477V-FFAD56?style=flat-square&labelColor=1c1c1c) ![Screen 1280x960](https://img.shields.io/badge/screen-1280%C3%97960-4FC1E0?style=flat-square&labelColor=1c1c1c) ![Version 1.1.1 beta](https://img.shields.io/badge/version-1.1.1%20beta-C58AEC?style=flat-square&labelColor=1c1c1c)
 
 [Install](#install) · [On the RG477V](#on-the-rg477v) · [Screenshots](#screenshots) · [Features](#what-is-in-it) · [Controls](#controls) · [Recording](#recording) · [Build](#build)
 

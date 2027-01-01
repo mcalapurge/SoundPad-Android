@@ -9,15 +9,15 @@ object Bundle {
     private const val MAX = 128 shl 20
 
     fun write(out: OutputStream, json: String, dir: File) {
-        val p = Project.parse(json)
+        val names = names(Project.parse(json)); check(names, dir)
         ZipOutputStream(BufferedOutputStream(out)).use { z ->
             z.putNextEntry(ZipEntry("project.json")); z.write(json.toByteArray()); z.closeEntry()
-            for (n in p.tracks.flatMap { it.samples.filterNotNull() }.distinct().sorted()) {
-                val f = File(dir, File(n).name)
-                if (f.isFile) { z.putNextEntry(ZipEntry("samples/$n")); f.inputStream().use { it.copyTo(z) }; z.closeEntry() }
-            }
+            for (n in names) { z.putNextEntry(ZipEntry("samples/$n")); File(dir, File(n).name).inputStream().use { it.copyTo(z) }; z.closeEntry() }
         }
     }
+    fun names(p: Project) = p.tracks.flatMap { it.samples.filterNotNull() }.distinct().sorted()
+    /** A file without one of its samples would play something else, or nothing, on the other device. */
+    fun check(names: List<String>, dir: File) { names.firstOrNull { !File(dir, File(it).name).isFile }?.let { throw IOException("the sample ${it.removeSuffix(".wav")} is missing") } }
     /** Reads a bundle, or a bare project.json, and stores the samples that came with it in [dir]. */
     fun read(input: InputStream, dir: File): Project {
         val s = BufferedInputStream(input); s.mark(4)
@@ -28,7 +28,7 @@ object Bundle {
             while (true) {
                 val e = z.nextEntry ?: break
                 if (e.name == "project.json") p = Project.parse(String(bytes(z)))
-                else if (e.name.startsWith("samples/") && names.size <= TRACKS * PADS) { val n = e.name.removePrefix("samples/"); names[n] = adopt(n, bytes(z), dir) }
+                else if (e.name.startsWith("samples/") && !e.isDirectory) { val n = e.name.removePrefix("samples/"); if (n in names || names.size >= TRACKS * PADS) throw IOException("There are too many samples in this file"); names[n] = adopt(n, bytes(z), dir) }
             }
         }
         val q = p ?: throw IOException("There is no project in this file")
@@ -42,12 +42,12 @@ object Bundle {
     }
     /** A sample that is already here is used as it is; a different one with the same name is never replaced. */
     private fun adopt(name: String, data: ByteArray, dir: File): String {
-        if (data.size < 50 || String(data, 0, 4) != "RIFF" || data[22].toInt() != 2 || data[34].toInt() != 24) throw IOException("A sample in this file is damaged")
+        if (data.size < 50 || String(data, 0, 4) != "RIFF" || data[22].toInt() != 2 || data[34].toInt() != 24 || Wav.rate(data) !in Wav.RATES) throw IOException("A sample in this file is damaged")
         val title = name.removeSuffix(".wav").replace(Regex("[^A-Za-z0-9 _-]"), "").trim().take(40).ifEmpty { "Sample" }
+        synchronized(SampleFiles) {
         val same = { f: File -> f.isFile && f.length() == data.size.toLong() && f.readBytes().contentEquals(data) }
         (listOf(File(dir, "$title.wav")) + (dir.listFiles { f -> f.name.startsWith(title) && f.name.endsWith(".wav") }?.sorted() ?: emptyList())).firstOrNull(same)?.let { return it.name }
-        var f = File(dir, "$title.wav"); var k = 2; while (f.exists()) f = File(dir, "$title ${k++}.wav")
-        val tmp = File(dir, f.name + ".tmp"); tmp.writeBytes(data); if (!tmp.renameTo(f)) throw IOException("The sample could not be stored")
-        return f.name
+        return SampleFiles.add(dir, title) { it.writeBytes(data) }
+        }
     }
 }
