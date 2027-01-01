@@ -118,7 +118,7 @@ abstract class Page(val name: String, val ui: Ui) {
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class Ui(ctx: Context, val s: Studio) : View(ctx), Input.Target {
     companion object { const val W = 1280f; const val H = 960f }
-    val g = Gfx(); val input = Input(s.prefs).also { it.target = this }; var onImport: (Int) -> Unit = {}
+    val g = Gfx(); val input = Input(s.prefs).also { it.target = this }; var onImport: (Int) -> Unit = {}; var onOpenFile: () -> Unit = {}; var onSaveFile: () -> Unit = {}
     override var playMode = false; private set; var fine = false; private set; var editing = false; private set; var inside = false; private set
     private val pages = listOf(ClipsPage(this), SongPage(this), NotesPage(this), PadsPage(this), SoundPage(this), FxPage(this), MixerPage(this), TapePage(this), IdeasPage(this), SetupPage(this)); var at = 0; private set; val page get() = pages[at]
     private var menu: Menu? = null; private var version = -1; private var barFocus = ""; private var bar: List<Ctl> = emptyList(); private val touch = HashMap<Int, Ctl>(); private var okUsed = false; private var okHeld = false
