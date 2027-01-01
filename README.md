@@ -20,7 +20,7 @@ Clips and a song timeline, piano roll and step grid, synths, drums, effects, a m
 > [!WARNING]
 > **The APK is signed with a test key, not a proper release key**, and it is not on Google Play. Android may warn you before installing it. This is beta software and comes without any warranty.
 
-Also for **Windows and Mac**: [SoundPad-Desktop](https://github.com/mcalapurge/SoundPad-Desktop). Projects can be moved between the two.
+Also for **Windows, SteamOS and Mac**: [SoundPad-Desktop](https://github.com/mcalapurge/SoundPad-Desktop). Projects can be moved between the two.
 
 ## Install
 
@@ -115,7 +115,7 @@ PADS or SOUND on a drum track, then LOAD SAMPLE > IMPORT A FILE. WAV and compres
 
 The open project is kept when you leave the app. SETUP > Project saves it under a name and exports 24-bit, 48 kHz WAV files to `Music/SoundPad`: the whole song, or the song plus one file per track.
 
-**Save to a file...** writes a `.soundpad` file with the project and its samples, for another device or for [SoundPad on Windows and Mac](https://github.com/mcalapurge/SoundPad-Desktop). **Open a file...** reads one.
+**Save to a file...** writes a `.soundpad` file with the project and its samples, for another device or for [SoundPad on Windows, SteamOS and Mac](https://github.com/mcalapurge/SoundPad-Desktop). **Open a file...** reads one.
 
 ## Build
 
