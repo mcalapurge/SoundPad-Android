@@ -75,6 +75,7 @@ class SetupPage(ui: Ui) : Page("SETUP", ui) {
         override fun draw(g: Gfx, ui: Ui, focus: Boolean) { val on = wait == key; val lit = code() == ui.input.lastKey && System.currentTimeMillis() - seenAt < 400; g.box(x, y, w, h, if (on) Ink.GREEN else if (lit) Ink.LINE else Ink.RAISED); g.text(label, x + 14, cy, 21f, if (on) Ink.DARK else Ink.TEXT, -1, max = w - 120); g.text(if (on) "press..." else Input.label(code()), x + w - 14, cy, 22f, if (on) Ink.DARK else Ink.ORANGE, 1, true); ring(g, ui, focus) }
         override fun press(ui: Ui) = go(); override fun hints(ui: Ui) = "A, then press the button that should do this. Two jobs simply trade places" }
     private var seenKey = 0; private var seenAt = 0L
+    private val version by lazy { ui.context.packageManager.getPackageInfo(ui.context.packageName, 0).versionName ?: "" }
     private fun cancel() { wait = ""; ui.input.capture = null }
     override fun leave() = cancel()
     override fun back() {
@@ -82,7 +83,7 @@ class SetupPage(ui: Ui) : Page("SETUP", ui) {
         when (tab) {
             0 -> { g.panel(8f, 210f, 630f, 424f); g.text(s.p.name + if (s.changed) "  (not saved)" else "", 28f, 250f, 28f, bold = true, max = 590f); g.panel(644f, 210f, 628f, 424f); g.text("Export", 664f, 250f, 28f, bold = true); g.text("24-bit, 48 kHz, to Music/SoundPad", 1252f, 250f, 20f, Ink.DIM, 1); g.panel(8f, 644f, 1264f, 266f); listOf("The open project is kept when you leave the app, saved or not.", "To move a project to or from SoundPad on Windows or Mac, use the file buttons. Samples come along.", "Export takes the song timeline. If it is empty, it takes the clips that are playing now.", "Files per track leave out the master effects, so they can be mixed again elsewhere.", "Your own samples: PADS or SOUND on a drum track, then Load sample.").forEachIndexed { i, t -> g.text(t, 32f, 682f + i * 44, 22f, Ink.DIM) } }
             1 -> { g.panel(8f, 208f, 630f, 704f); g.text("Moving around", 28f, 232f, 23f, bold = true); g.panel(642f, 208f, 630f, 704f); g.text("Play mode", 662f, 232f, 23f, bold = true); g.text("Last pressed:  ${if (seenKey == 0) "-" else Input.label(seenKey)}", 662f, 780f, 22f, Ink.DIM); g.text("Left stick moves, right stick turns the chosen knob.", 662f, 820f, 20f, Ink.DIM) }
-            else -> { g.panel(8f, 210f, 632f, 700f, "Playing and recording"); g.panel(646f, 210f, 626f, 700f, "Engine"); listOf("Sound" to "48 kHz, stereo, 32-bit float inside", "Load" to "${(s.live.load * 100).roundToInt()}%", "Voices" to "${s.live.voices}", "Dropouts" to "${s.live.dropouts}", "Version" to "1.1").forEachIndexed { i, (a, b) -> g.text(a, 670f, 290f + i * 46, 22f, Ink.DIM); g.text(b, 1250f, 290f + i * 46, 22f, Ink.TEXT, 1, true) } }
+            else -> { g.panel(8f, 210f, 632f, 700f, "Playing and recording"); g.panel(646f, 210f, 626f, 700f, "Engine"); listOf("Sound" to "48 kHz, stereo, 32-bit float inside", "Load" to "${(s.live.load * 100).roundToInt()}%", "Voices" to "${s.live.voices}", "Dropouts" to "${s.live.dropouts}", "Version" to version).forEachIndexed { i, (a, b) -> g.text(a, 670f, 290f + i * 46, 22f, Ink.DIM); g.text(b, 1250f, 290f + i * 46, 22f, Ink.TEXT, 1, true) } }
         }
     }
 }

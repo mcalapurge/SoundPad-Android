@@ -13,22 +13,8 @@ import java.io.File
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Uses the running app the way a player does: with buttons, sticks and fingers. */
-class AppTest {
-    private val ins = InstrumentationRegistry.getInstrumentation(); private lateinit var sc: ActivityScenario<MainActivity>; private lateinit var a: MainActivity
-    private val s get() = a.studio; private val ui get() = a.ui
-    @Before fun open() { val d = ins.targetContext.filesDir; File(d, "autosave.json").delete(); ins.targetContext.getSharedPreferences("soundpad", 0).edit().clear().commit(); sc = ActivityScenario.launch(MainActivity::class.java); sc.onActivity { a = it }; pause(300) }
-    @After fun close() { sc.close() }
-    private fun <T> main(f: () -> T): T { var r: Result<T>? = null; ins.runOnMainSync { r = runCatching(f) }; return r!!.getOrThrow() }
-    private fun pause(ms: Long) = Thread.sleep(ms)
-    private fun until(what: String, ms: Long = 5000, f: () -> Boolean) { val t = System.currentTimeMillis(); while (System.currentTimeMillis() - t < ms) { if (main(f)) return; pause(20) }; fail("Waited for: $what") }
-    private fun down(k: Int) = main { a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, k)) }; private fun up(k: Int) = main { a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, k)) }
-    private fun press(vararg k: Int) { for (x in k) { down(x); up(x) } }
-    private fun stick(axis: Int, v: Float) = main { val p = MotionEvent.PointerProperties().apply { id = 0 }; val c = MotionEvent.PointerCoords().apply { setAxisValue(axis, v) }; val t = android.os.SystemClock.uptimeMillis(); a.dispatchGenericMotionEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_MOVE, 1, arrayOf(p), arrayOf(c), 0, 0, 1f, 1f, 1, 0, InputDevice.SOURCE_JOYSTICK, 0)) }
-    private fun touch(type: Int, x: Float, y: Float) = main { val t = android.os.SystemClock.uptimeMillis(); val k = ui.width / 1280f; ui.onTouchEvent(MotionEvent.obtain(t, t, type, x * k, y * k, 0)) }
-    private fun tap(x: Float, y: Float) { touch(MotionEvent.ACTION_DOWN, x, y); touch(MotionEvent.ACTION_UP, x, y) }
-    private val A = KeyEvent.KEYCODE_BUTTON_A; private val B = KeyEvent.KEYCODE_BUTTON_B; private val X = KeyEvent.KEYCODE_BUTTON_X; private val Y = KeyEvent.KEYCODE_BUTTON_Y; private val UP = KeyEvent.KEYCODE_DPAD_UP; private val DN = KeyEvent.KEYCODE_DPAD_DOWN; private val LT = KeyEvent.KEYCODE_DPAD_LEFT; private val RT = KeyEvent.KEYCODE_DPAD_RIGHT; private val L1 = KeyEvent.KEYCODE_BUTTON_L1; private val R1 = KeyEvent.KEYCODE_BUTTON_R1; private val R2 = KeyEvent.KEYCODE_BUTTON_R2; private val START = KeyEvent.KEYCODE_BUTTON_START; private val SEL = KeyEvent.KEYCODE_BUTTON_SELECT; private val L3 = KeyEvent.KEYCODE_BUTTON_THUMBL
-
+/** Uses the running app the way a player does. */
+class AppTest : Player() {
     @Test fun playsSoundAndStops() { press(START); until("playing") { s.live.playing && s.live.peak(MASTER, 0) > .05f }; pause(1500); val u = main { s.live.dropouts }; pause(2000); assertTrue("dropouts while playing", main { s.live.dropouts } - u <= 2); press(START); until("stopped") { !s.live.playing }; until("silence", 15000) { s.live.peak(MASTER, 0) < .01f } }
 
     @Test fun pianoRollWithButtons() {
@@ -59,6 +45,8 @@ class AppTest {
         main { s.openBundle(Uri.fromFile(f)); s.setBpm(133f) }; until("refused") { s.message.startsWith("Not opened") }; assertEquals(133f, main { s.p.bpm }, 0f)
         for (change in listOf<() -> Unit>({ s.setSong(!s.p.songMode) }, { s.setQuant(if (s.p.quant == 0) 1 else 0) }, { s.saveAs("Renamed") }, { s.t.octave++ }, { s.t.chords = !s.t.chords })) { main { s.hush(); s.openBundle(Uri.fromFile(f)); change() }; until("refused") { s.message.startsWith("Not opened") } }
         main { s.delete("Renamed") }
+        // another project counts as a change even when it looks the same
+        main { s.fresh(false) }; main { s.hush(); s.openBundle(Uri.fromFile(f)); s.fresh(false) }; until("refused") { s.message.startsWith("Not opened") }
         // an older request that fails later says nothing
         main { s.openBundle(Uri.fromFile(File(f.path + ".none"))); s.openBundle(Uri.fromFile(f)) }; until("opened") { s.message.startsWith("Opened") }; pause(300); assertTrue(main { s.message }.startsWith("Opened")); assertEquals(91f, main { s.p.bpm }, 0f)
         main { s.setSample(3, "Nowhere.wav"); s.saveBundle(Uri.fromFile(f)) }; until("missing") { s.message.contains("Nowhere is missing") }; assertTrue(f.length() > 0); f.delete()

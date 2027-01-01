@@ -17,11 +17,11 @@ struct Lfo {
 };
 
 class Synth {
-    struct Voice { Osc a, b; Filter f, hp; Adsr amp, fil; float note = 60, cur = 60, vel = 0, subPh = 0, lev = 0, gl = 0, gr = 0, drift = 0; int key = -1; bool gate = false; uint32_t age = 0; };
+    struct Voice { Osc a, b; Filter f, hp; Adsr amp, fil; float note = 60, cur = 60, vel = 0, subPh = 0, lev = 0, gl = 0, gr = 0, drift = 0; int key = -1; bool gate = false, cut = false; uint32_t age = 0; };
     static constexpr int NV = 8;
     Voice v[NV]; Rng rng; uint32_t clock = 0; std::vector<std::pair<int, float>> held; float last = 60;
     void start(Voice& o, int key, float vel, int mode, bool slide) {
-        bool idle = o.amp.st == Adsr::OFF; o.key = key; o.note = (float)key; o.vel = vel; o.gate = true; o.age = ++clock; if (!slide && mode != 1) o.cur = last; last = (float)key;
+        bool idle = o.amp.st == Adsr::OFF; o.key = key; o.note = (float)key; o.vel = vel; o.gate = true; o.cut = false; o.age = ++clock; if (!slide && mode != 1) o.cur = last; last = (float)key;
         if (idle) { o.a.start(rng, true); o.b.start(rng, true); o.f.reset(); o.hp.reset(); o.subPh = 0; o.lev = 0; o.fil.v = 0; o.drift = rng.bi(); }
         if (!slide || idle) { o.amp.on(); o.fil.on(); if (!slide) o.fil.v *= .3f; }
     }
@@ -51,6 +51,8 @@ public:
         for (auto& o : v) if (o.key == key && o.gate) { o.gate = false; o.amp.off(); o.fil.off(); }
     }
     void allOff() { held.clear(); for (auto& o : v) { o.gate = false; o.amp.off(); o.fil.off(); } }
+    /** All sound off: notes end at once, however long their release is. */
+    void cut() { allOff(); for (auto& o : v) o.cut = true; }
 
     /** Adds BL frames. [p] are the smoothed values, [t] the exact ones for switches. */
     void render(const float* p, const float* t, double beat, float bpm, float* outL, float* outR) {
@@ -62,7 +64,7 @@ public:
         for (auto& o : v) {
             if (o.amp.st == Adsr::OFF) continue;
             alignas(16) float al[BL], ar[BL], bl[BL], br[BL], pm[BL], L[BL], R[BL];
-            o.cur += (o.note - o.cur) * glide; float e = o.fil.step(p[FIL_A], p[FIL_D], p[FIL_S], p[FIL_R]), a = o.amp.step(p[AMP_A], p[AMP_D], p[AMP_S], p[AMP_R]);
+            o.cur += (o.note - o.cur) * glide; float e = o.fil.step(p[FIL_A], p[FIL_D], p[FIL_S], p[FIL_R]), a = o.amp.step(p[AMP_A], p[AMP_D], p[AMP_S], o.cut ? 0 : p[AMP_R]);
             float pitch = o.cur + mod[D_PITCH] * mod[D_PITCH] * (mod[D_PITCH] < 0 ? -12 : 12) + p[ENV_PITCH] * fabsf(p[ENV_PITCH]) * e * 36 + o.drift * p[DRIFT] * .25f, w = p[WIDTH];
             float ha = noteHz(pitch + iround(t[A_OCT]) * 12 + iround(t[A_SEMI]) + p[A_FINE] * .5f), hb = noteHz(pitch + iround(t[B_OCT]) * 12 + iround(t[B_SEMI]) + p[B_FINE] * .5f - o.drift * p[DRIFT] * .1f);
             float la = p[A_LEVEL] * p[A_LEVEL], lb = p[B_LEVEL] * p[B_LEVEL], rg = p[RING]; bool useB = lb > 1e-5f || fm > .001f || rg > .001f;

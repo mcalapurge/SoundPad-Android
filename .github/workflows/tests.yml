@@ -1,0 +1,25 @@
+# The sound engine, the music logic and the build. The tests of the whole app need an arm64 emulator: tools/test.sh.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - name: Sound engine
+        run: |
+          mkdir -p build
+          clang++ -std=c++17 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=undefined -ffast-math -fno-finite-math-only tools/native/check.cpp -o build/check
+          build/check
+      - name: Music logic and files
+        run: ./gradlew --console=plain :app:testDebugUnitTest
+      - name: The app and its emulator tests compile
+        run: ./gradlew --console=plain :app:assembleDebug :app:assembleDebugAndroidTest
