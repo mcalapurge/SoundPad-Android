@@ -1,0 +1,88 @@
+# SoundPad for Android
+
+A groovebox and small DAW for Android handhelds with built-in controls (made for 4:3, 1280x960, on the RG477V). Clips and a song timeline, a piano roll and step grid, synths, drums, effects, a mixer and tape.
+
+**This project is in no way associated with Ableton, Image-Line (FL Studio), Roland or any other maker of music gear or software.** Names such as 303, 808, 909 and JP only describe the kind of sound. Everything was written for this app; no outside samples are included.
+
+## Install
+
+Download the APK from [Releases](https://github.com/mcalapurge/SoundPad-Android/releases) and open it on the device (allow installing from that source when asked).
+
+- Needs Android 14 or newer and a 64-bit ARM processor.
+- Made for a 1280x960 screen.
+- Tested on an RG477V (GammaOS, Android 14) and on the Android 14 emulator. Bluetooth audio has not been tried; expect extra delay there.
+
+## Screenshots
+
+| <img src="docs/screenshots/clips.png" width="400" alt="Clips"><br>Clips | <img src="docs/screenshots/song.png" width="400" alt="Song"><br>Song |
+|---|---|
+| <img src="docs/screenshots/steps.png" width="400" alt="Steps"><br>Steps | <img src="docs/screenshots/piano-roll.png" width="400" alt="Piano roll"><br>Piano roll |
+| <img src="docs/screenshots/suggestions.png" width="400" alt="Note suggestions"><br>Note suggestions | <img src="docs/screenshots/pads.png" width="400" alt="Pads"><br>Pads |
+| <img src="docs/screenshots/chord-pads.png" width="400" alt="Chord pads"><br>Chord pads | <img src="docs/screenshots/oscillators.png" width="400" alt="Oscillators"><br>Oscillators |
+| <img src="docs/screenshots/filter.png" width="400" alt="Filter and envelopes"><br>Filter and envelopes | <img src="docs/screenshots/lfo-arp.png" width="400" alt="LFO and arpeggiator"><br>LFO and arpeggiator |
+| <img src="docs/screenshots/drum-sound.png" width="400" alt="Drum sound"><br>Drum sound | <img src="docs/screenshots/effects.png" width="400" alt="Effects"><br>Effects |
+| <img src="docs/screenshots/mixer.png" width="400" alt="Mixer"><br>Mixer | <img src="docs/screenshots/tape.png" width="400" alt="Tape"><br>Tape |
+| <img src="docs/screenshots/chord-maker.png" width="400" alt="Chord maker"><br>Chord maker | <img src="docs/screenshots/melody-maker.png" width="400" alt="Melody maker"><br>Melody maker |
+| <img src="docs/screenshots/groove-maker.png" width="400" alt="Groove maker"><br>Groove maker | <img src="docs/screenshots/buttons.png" width="400" alt="Button mapping"><br>Button mapping |
+| <img src="docs/screenshots/project.png" width="400" alt="Project and export"><br>Project and export | |
+
+## What is in it
+
+- **8 tracks**, each a synth or a drum kit, with 16 scenes of clips. CLIPS starts them on the bar, SONG lines them up on a timeline; the CLIPS / SONG button at the top chooses which one plays.
+- **Synth**: two oscillators (normal waveforms, 16 wavetables, super saw), sub, noise, FM, ring modulation, two envelopes, two LFOs and an arpeggiator. Eight voices, mono or legato.
+- **Filters**: low and high pass at 12 and 24 dB, band, notch, ladder, four JP types and acid 303, plus a separate high pass with resonance.
+- **Drums**: 16 pads with 17 calculated drum sounds or your own samples, and choke groups.
+- **Effects**: 15 kinds, four slots on every track, on both returns and on the master.
+- **Tape** on the master: drive, bias, wow, flutter, hiss, age, speed and a tape stop. A limiter follows it.
+- **24 synth presets, 5 drum kits** and a demo song.
+
+## Controls
+
+D-pad or left stick moves, A selects or edits, B goes back, X deletes or resets, Y is fine steps or the second action, L1/R1 change page, L2/R2 change track,
+START plays, L3 records, R3 undoes. A + left/right or the right stick turns the chosen knob.
+
+SELECT switches to play mode: the D-pad, A B X Y and the shoulder buttons play pads or notes, and L3/R3 change the octave. Press SELECT again to leave.
+
+Everything on screen can also be touched: tap to choose or open, drag knobs, faders and the XY pad, paint steps, and draw or drag notes.
+
+The bottom line always shows what the buttons do. SETUP > Buttons changes any of them: choose an action, then press the button you want. If A and B seem swapped, check the handheld's own ABXY setting first.
+
+## Recording
+
+1. In CLIPS, choose a place for the clip. An empty one is fine.
+2. Press L3, or touch the red button. From standstill there is a one-bar count-in (SETUP > Options turns it off).
+3. Press SELECT for play mode and play the buttons, or touch the pads.
+
+Press L3 before SELECT, because in play mode L3 changes the octave. Turning a knob while recording writes automation, shown in red and editable below the notes. Notes snap to the grid chosen in SETUP > Options.
+
+## Your own samples
+
+PADS or SOUND on a drum track, then LOAD SAMPLE > IMPORT A FILE. WAV and compressed files such as M4A work. The sound is copied into the app, so the original can be deleted, and it can be used again on other pads.
+
+## Help with writing
+
+- **Lock** keeps pads and notes in the chosen key and scale.
+- **Suggest** in the piano roll marks the notes that fit best. Y + A adds the best one.
+- **Chord pads** play whole chords of the scale.
+- **IDEAS** makes chords, melodies, bass lines and grooves. Listen first, then write the result into a clip.
+
+## Saving and export
+
+The open project is kept when you leave the app. SETUP > Project saves it under a name and exports 24-bit, 48 kHz WAV files to `Music/SoundPad`: the whole song, or the song plus one file per track.
+
+## Build
+
+- Open this folder in Android Studio and press Run, or build with `./gradlew assembleRelease` (Java 17 or newer, with the Android NDK and CMake).
+- The installable file ends up in `app/build/outputs/apk/release/app-release.apk`. It is signed with this computer's test key; use your own key before publishing it.
+- The sound engine is C++ in `app/src/main/cpp` and plays through AAudio. The app is Kotlin in `app/src/main/java/app/soundpad`.
+- `Params.kt` and `core.h` must use the same parameter numbers; a unit test checks the main ones.
+
+## Tests
+
+`tools/test.sh` runs everything in about a minute. Start an emulator first (Android Studio > Device Manager). A real device is never used: the tests refuse to start on one.
+
+- **Sound engine**, on this computer: tuning, aliasing, filters, drums, effects, timing, automation and the heaviest load (`tools/native/check.cpp`).
+- **Logic**: scales, chords, makers, saving, values and WAV files.
+- **The app on the emulator**: playing, piano roll, steps, knobs, button mapping, recording, samples, song, export and 6000 random inputs.
+
+The emulator tests replace the installed SoundPad on the emulator and erase its projects there.
