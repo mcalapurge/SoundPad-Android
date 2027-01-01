@@ -10,14 +10,30 @@ Clips and a song timeline, piano roll and step grid, synths, drums, effects, a m
 
 ![Android 14+](https://img.shields.io/badge/Android-14%2B-8BD17C?style=flat-square&labelColor=1c1c1c) ![Made for RG477V](https://img.shields.io/badge/made%20for-RG477V-FFAD56?style=flat-square&labelColor=1c1c1c) ![Screen 1280x960](https://img.shields.io/badge/screen-1280%C3%97960-4FC1E0?style=flat-square&labelColor=1c1c1c)
 
-[Device requirements](#device-requirements) · [On the RG477V](#on-the-rg477v) · [Screenshots](#screenshots) · [Features](#what-is-in-it) · [Controls](#controls) · [Recording](#recording) · [Build](#build)
+[The family](#the-soundpad-family) · [Device requirements](#device-requirements) · [On the RG477V](#on-the-rg477v) · [Screenshots](#screenshots) · [Features](#what-is-in-it) · [Controls](#controls) · [Recording](#recording) · [Build](#build)
 
 </div>
 
 > [!NOTE]
 > **This project is in no way associated with Ableton, Image-Line (FL Studio), Roland, Anbernic or any other maker of music gear, software or handhelds.** Names such as 303, 808, 909 and JP only describe the kind of sound. Everything was written for this app; no outside samples are included.
 
-Also for **Windows, SteamOS and Mac**: [SoundPad-Desktop](https://github.com/mcalapurge/SoundPad-Desktop). Projects can be moved between the two.
+## The SoundPad family
+
+| | Runs on | What it is |
+|---|---|---|
+| **SoundPad for Android** (this one) | RG477V and other Android 14+ handhelds | The full app, for touch and built-in controls |
+| **[SoundPad for Windows, SteamOS and Mac](https://github.com/mcalapurge/SoundPad-Desktop)** | ROG Ally and other Windows PCs, SteamOS, Linux, Mac | The full app, for gamepad, touch, mouse and keyboard |
+| **[SoundPad for the FM-1](https://github.com/mcalapurge/SoundPad-FM1)** | M-VAVE FM-1 (experimental, only tested on an emulator) | A small version for the synth's own knobs and keys |
+
+<img src="docs/mockups/family.jpg" width="100%" alt="SoundPad on a ROG Ally, an FM-1 and an RG477V">
+<p align="center"><sub>3D mockup with real app screenshots. Sizes are approximate.</sub></p>
+
+All three use the same `.soundpad` project files:
+
+- **Android and desktop** open each other's projects complete, samples included.
+- **The FM-1** takes the clips, notes, sounds and mixer. Samples, the song timeline, tape and phaser stay in the original file and are still there when the project comes back.
+
+A change to the project format or the sound engine has to be made in all three.
 
 ## Device requirements
 
@@ -110,7 +126,7 @@ PADS or SOUND on a drum track, then LOAD SAMPLE > IMPORT A FILE. WAV and compres
 
 The open project is kept when you leave the app. SETUP > Project saves it under a name and exports 24-bit, 48 kHz WAV files to `Music/SoundPad`: the whole song, or the song plus one file per track.
 
-**Save to a file...** writes a `.soundpad` file with the project and its samples, for another device or for [SoundPad on Windows, SteamOS and Mac](https://github.com/mcalapurge/SoundPad-Desktop). **Open a file...** reads one.
+**Save to a file...** writes a `.soundpad` file with the project and its samples, for another device or for [SoundPad on Windows, SteamOS and Mac](https://github.com/mcalapurge/SoundPad-Desktop) or [on the FM-1](https://github.com/mcalapurge/SoundPad-FM1#moving-projects). **Open a file...** reads one.
 
 ## Build
 
