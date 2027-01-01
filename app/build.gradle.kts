@@ -16,7 +16,7 @@ android {
     }
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
     buildTypes {
-        // ./gradlew -Pcoverage :app:createDebugCoverageReport shows which lines the tests reach
+        // ANDROID_SERIAL=emulator-5554 ./gradlew -Pcoverage :app:createDebugCoverageReport shows which lines the tests reach
         debug { enableUnitTestCoverage = hasProperty("coverage"); enableAndroidTestCoverage = hasProperty("coverage") }
         release {
             isMinifyEnabled = false
