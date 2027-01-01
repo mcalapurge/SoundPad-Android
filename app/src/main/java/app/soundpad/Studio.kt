@@ -41,7 +41,7 @@ class Studio(private val ctx: Context) {
     private fun save(f: File) { try { val tmp = File(f.path + ".tmp"); tmp.writeText(p.json()); if (!tmp.renameTo(f)) throw java.io.IOException("rename failed") } catch (e: Exception) { say("Could not save: ${e.message}") } }
 
     // ---- projects ----
-    private fun open(q: Project) { Native.cmd(h, Native.STOP, 0, 0, 0f); Native.cmd(h, Native.PANIC, 0, 0, 0f); p = q; undo.clear(); redo.clear(); lastTag = ""; for (i in 0 until TRACKS) { Native.cmd(h, Native.LAUNCH, i, -1, 0f); slot[i] = q.tracks[i].clips.indexOfFirst { it != null }.coerceAtLeast(0) }; push(); bus = 0; rec = false; flags(); changed = false; version++ }
+    private fun open(q: Project) { edits++; Native.cmd(h, Native.STOP, 0, 0, 0f); Native.cmd(h, Native.PANIC, 0, 0, 0f); p = q; undo.clear(); redo.clear(); lastTag = ""; for (i in 0 until TRACKS) { Native.cmd(h, Native.LAUNCH, i, -1, 0f); slot[i] = q.tracks[i].clips.indexOfFirst { it != null }.coerceAtLeast(0) }; push(); bus = 0; rec = false; flags(); changed = false; version++ }
     private fun push() = Loader.all(h, p, samples, true)
     private fun flags() = Native.flags(h, p.bpm, p.swing, p.songMode, metro, rec, p.quant)
     fun projects(): List<String> = dir.listFiles()?.filter { it.name.endsWith(".json") }?.sortedByDescending { it.lastModified() }?.map { it.name.removeSuffix(".json") } ?: emptyList()
@@ -53,11 +53,13 @@ class Studio(private val ctx: Context) {
     fun fresh(demo: Boolean) { open(if (demo) Demo.make() else Demo.blank()); if (demo) firstScene() }
 
     // ---- undo ----
+    /** Counts changes and project switches, to notice one that happened while a file was being read. */
+    private var edits = 0; private var opening = 0
     private val undo = ArrayDeque<String>(); private val redo = ArrayDeque<String>(); private var lastTag = ""; private var lastAt = 0L
     /** Remembers the project before a change. Changes with the same [tag] in quick succession, like turning one knob, count as one. */
-    fun mark(tag: String = "") { val now = System.currentTimeMillis(); val same = tag.isNotEmpty() && tag == lastTag && now - lastAt < 900; lastTag = tag; lastAt = now; changed = true; if (same) return; undo.addLast(p.json()); if (undo.size > 60) undo.removeFirst(); redo.clear() }
+    fun mark(tag: String = "") { val now = System.currentTimeMillis(); val same = tag.isNotEmpty() && tag == lastTag && now - lastAt < 900; lastTag = tag; lastAt = now; changed = true; edits++; if (same) return; undo.addLast(p.json()); if (undo.size > 60) undo.removeFirst(); redo.clear() }
     fun undo() = swap(undo, redo, "Undo", "Nothing to undo"); fun redo() = swap(redo, undo, "Redo", "Nothing to redo")
-    private fun swap(a: ArrayDeque<String>, b: ArrayDeque<String>, ok: String, no: String) { val s = a.removeLastOrNull(); if (s == null) { say(no); return }; b.addLast(p.json()); val old = p; p = Project.parse(s); lastTag = ""; for (i in 0 until BUSES) Native.setAll(h, i, p.v(i)); for (i in 0 until TRACKS) { for (k in 0 until SCENES) Loader.clip(h, i, k, p.tracks[i].clips[k]); for (k in 0 until PADS) if (old.tracks[i].samples[k] != p.tracks[i].samples[k]) Loader.sample(h, i, k, p.tracks[i].samples[k], samples); Native.cmd(h, Native.FREE, i, 0, 0f) }; song(); flags(); say(ok); version++ }
+    private fun swap(a: ArrayDeque<String>, b: ArrayDeque<String>, ok: String, no: String) { val s = a.removeLastOrNull(); if (s == null) { say(no); return }; b.addLast(p.json()); edits++; val old = p; p = Project.parse(s); lastTag = ""; for (i in 0 until BUSES) Native.setAll(h, i, p.v(i)); for (i in 0 until TRACKS) { for (k in 0 until SCENES) Loader.clip(h, i, k, p.tracks[i].clips[k]); for (k in 0 until PADS) if (old.tracks[i].samples[k] != p.tracks[i].samples[k]) Loader.sample(h, i, k, p.tracks[i].samples[k], samples); Native.cmd(h, Native.FREE, i, 0, 0f) }; song(); flags(); say(ok); version++ }
 
     // ---- values ----
     fun spec(b: Int, id: Int) = Params.spec(b, id, p.v(b)); fun get(b: Int, id: Int) = p.v(b)[id]
@@ -129,7 +131,7 @@ class Studio(private val ctx: Context) {
     private val got = IntArray(6); private var retryAt = 0L; private var saveAt = System.currentTimeMillis(); private var seenBus = 0
     fun frame() {
         Native.state(h, bus, live.f); if (watchMaster) Native.scope(h, live.scope); Native.values(h, bus, live.values, live.auto); seenBus = bus; val now = System.currentTimeMillis()
-        while (Native.taken(h, got)) { val c = p.tracks[got[0]].clips[got[1]] ?: continue; val q = recSnap; var st = if (q > 0) (got[2] + q / 2) / q * q else got[2]; st %= c.len; val len = if (q > 0 && !p.tracks[got[0]].drum) maxOf(q / 2, got[3]) else maxOf(6, got[3]); c.notes.removeAll { it.start == st && it.pitch == got[4] }; c.notes.add(Note(st, minOf(len, c.len), got[4], got[5].coerceIn(1, 127))); late.add(got[0] * 100 + got[1]); changed = true }
+        while (Native.taken(h, got)) { val c = p.tracks[got[0]].clips[got[1]] ?: continue; val q = recSnap; var st = if (q > 0) (got[2] + q / 2) / q * q else got[2]; st %= c.len; val len = if (q > 0 && !p.tracks[got[0]].drum) maxOf(q / 2, got[3]) else maxOf(6, got[3]); c.notes.removeAll { it.start == st && it.pitch == got[4] }; c.notes.add(Note(st, minOf(len, c.len), got[4], got[5].coerceIn(1, 127))); late.add(got[0] * 100 + got[1]); changed = true; edits++ }
         if (late.isNotEmpty()) { for (k in late) pushClip(k / 100, k % 100); late.clear() }
         if (rec && !live.playing && wasPlaying) { rec = false; flags() }; wasPlaying = live.playing
         if (Native.lost() && now > retryAt) { retryAt = now + 1000; if (Native.start(h)) say("Audio output changed") }
@@ -142,8 +144,9 @@ class Studio(private val ctx: Context) {
     fun setSample(pad: Int, name: String?) { mark(); val b = P.drum(pad, 0); t.samples[pad] = name; Loader.sample(h, track, pad, name, samples); if (name != null && t.v[b].toInt() != Params.SAMPLE) { t.v[b] = Params.SAMPLE.toFloat(); t.v[b + 1] = 0f; t.v[b + 2] = 1f; t.v[b + 3] = 0f; t.v[b + 4] = 0f }; pushValues(track) }
     fun import(uri: Uri, pad: Int) { val i = track; say("Reading the sample..."); thread { try { val n = samples.import(uri); samples.get(n); ui.post { if (track == i) { setSample(pad, n); blip(listOf(pad)) }; say("Loaded ${n.removeSuffix(".wav")}") } } catch (e: Exception) { ui.post { say("Could not read this file: ${e.message}") } } } }
     /** Writes the open project and its samples to one file, for another device. */
-    fun saveBundle(uri: Uri) { val j = p.json(); thread { val m = try { (ctx.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("no access")).use { Bundle.write(it, j, samples.dir) }; "Saved to a file. Samples are in it too" } catch (e: Exception) { "Could not save: ${e.message}" }; ui.post { say(m) } } }
-    fun openBundle(uri: Uri) { say("Opening..."); thread { try { val q = (ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException("no access")).use { Bundle.read(it, samples.dir) }; ui.post { open(q); changed = true; say("Opened ${q.name}") } } catch (e: Exception) { ui.post { say("This file could not be opened: ${e.message}") } } } }
+    fun saveBundle(uri: Uri) { val j = p.json(); thread { val m = try { Bundle.check(Bundle.names(Project.parse(j)), samples.dir); (ctx.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("no access")).use { Bundle.write(it, j, samples.dir) }; "Saved to a file. Samples are in it too" } catch (e: Exception) { "Could not save: ${e.message}" }; ui.post { say(m) } } }
+    fun openBundle(uri: Uri) { say("Opening..."); val mine = ++opening; val was = edits; thread { try { val q = (ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException("no access")).use { Bundle.read(it, samples.dir) }; for (n in Bundle.names(q)) samples.get(n) // decoded here, so that the screen does not wait for it
+        ui.post { if (mine != opening) Unit else if (was != edits) say("Not opened, because the project changed meanwhile. Try again") else { open(q); changed = true; say("Opened ${q.name}") } } } catch (e: Exception) { ui.post { say("This file could not be opened: ${e.message}") } } } }
     fun export(stems: Boolean) {
         if (busy != null) return; val e = Export(ctx, Project.parse(p.json()), samples); busy = e; val s = IntArray(TRACKS) { live.slot(it).let { x -> if (x >= 0) x else slot[it] } }
         thread(priority = Thread.MIN_PRIORITY + 2) { val m = try { val f = e.run(s, stems); if (e.cancelled) "Export cancelled" else if (f.size == 1) "Saved to Music/SoundPad: ${f[0]}" else "Saved ${f.size} files to Music/SoundPad" } catch (x: Exception) { "Export failed: ${x.message}" }; ui.post { busy = null; say(m); version++ } }; version++

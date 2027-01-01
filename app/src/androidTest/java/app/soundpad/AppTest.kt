@@ -54,6 +54,11 @@ class AppTest {
         File(s.samples.dir, "Bundle Test.wav").delete(); main { s.fresh(false); s.openBundle(Uri.fromFile(f)) }; until("opened") { s.p.bpm == 91f }; assertEquals("Bundle Test.wav", main { s.p.tracks[0].samples[4] }); assertTrue(File(s.samples.dir, "Bundle Test.wav").exists()); assertTrue(main { s.changed }); File(s.samples.dir, "Bundle Test.wav").delete(); f.delete()
         main { ui.goto("SETUP") }; pause(100); assertNotNull(main { ui.page.ctls.find { it.key == "fsave" } })
     }
+    @Test fun openingAFileNeverDiscardsNewerEdits() {
+        val f = File(ins.targetContext.cacheDir, "y.soundpad"); main { s.setBpm(91f); s.saveBundle(Uri.fromFile(f)) }; until("saved") { s.message.startsWith("Saved to a file") }
+        main { s.openBundle(Uri.fromFile(f)); s.setBpm(133f) }; until("refused") { s.message.startsWith("Not opened") }; assertEquals(133f, main { s.p.bpm }, 0f)
+        main { s.setSample(3, "Nowhere.wav"); s.saveBundle(Uri.fromFile(f)) }; until("missing") { s.message.contains("Nowhere is missing") }; assertTrue(f.length() > 0); f.delete()
+    }
     @Test fun songPlaysTheTimeline() { main { s.setSong(true) }; press(START); until("drums from the timeline") { s.live.playing && s.live.peak(0, 0) > .05f }; main { s.seek(16) }; until("lead at bar 17", 4000) { s.live.pos >= 16 * BAR && s.live.peak(4, 0) > .02f }; press(START) }
     @Test fun exportWritesAudio() {
         main { s.editSong { for (t in s.p.tracks) { t.blocks.removeAll { it.bar > 3 } } }; s.p.name = "Export test"; s.export(true) }; until("export", 90000) { s.busy == null }; assertTrue(main { s.message }, main { s.message }.startsWith("Saved 3 files")); val cr = ins.targetContext.contentResolver; val u = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
