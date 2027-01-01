@@ -17,6 +17,8 @@ Clips and a song timeline, piano roll and step grid, synths, drums, effects, a m
 > [!NOTE]
 > **This project is in no way associated with Ableton, Image-Line (FL Studio), Roland, Anbernic or any other maker of music gear, software or handhelds.** Names such as 303, 808, 909 and JP only describe the kind of sound. Everything was written for this app; no outside samples are included.
 
+Also for **Windows and Mac**: [SoundPad-Desktop](https://github.com/mcalapurge/SoundPad-Desktop). Projects can be moved between the two.
+
 ## Device requirements
 
 - Needs Android 14 or newer and a 64-bit ARM processor.
@@ -107,6 +109,8 @@ PADS or SOUND on a drum track, then LOAD SAMPLE > IMPORT A FILE. WAV and compres
 ## Saving and export
 
 The open project is kept when you leave the app. SETUP > Project saves it under a name and exports 24-bit, 48 kHz WAV files to `Music/SoundPad`: the whole song, or the song plus one file per track.
+
+**Save to a file...** writes a `.soundpad` file with the project and its samples, for another device or for [SoundPad on Windows and Mac](https://github.com/mcalapurge/SoundPad-Desktop). **Open a file...** reads one.
 
 ## Build
 
