@@ -19,20 +19,32 @@ object Wav {
     fun header(frames: Int, rate: Int = 48000): ByteArray { val n = frames * 6; return ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).put("RIFF".toByteArray()).putInt(36 + n).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(2).putInt(rate).putInt(rate * 6).putShort(6).putShort(24).put("data".toByteArray()).putInt(n).array() }
     fun pack(f: FloatArray, n: Int, out: ByteArray) { var k = 0; for (i in 0 until n) { val x = (f[i].coerceIn(-1f, 1f) * 8388607).roundToInt(); out[k++] = x.toByte(); out[k++] = (x shr 8).toByte(); out[k++] = (x shr 16).toByte() } }
     fun write(f: File, p: Pcm) { val n = p.l.size; val a = FloatArray(n * 2) { if (it % 2 == 0) p.l[it / 2] else p.r[it / 2] }; val b = ByteArray(n * 6); pack(a, a.size, b); f.outputStream().use { it.write(header(n, p.rate)); it.write(b) } }
+    /** Rates a real recording can have. Anything else, such as a negative one, would make the engine read outside the sample. */
+    val RATES = 1000..768000
+    fun rate(d: ByteArray) = ByteBuffer.wrap(d).order(ByteOrder.LITTLE_ENDIAN).getInt(24)
     /** Reads only what [write] makes. */
-    fun read(f: File): Pcm { val d = ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN); val n = (d.capacity() - 44) / 6; require(n > 0) { "Empty sample" }; val l = FloatArray(n); val r = FloatArray(n); var k = 44; fun s(): Float { val x = (d.get(k).toInt() and 255) or ((d.get(k + 1).toInt() and 255) shl 8) or (d.get(k + 2).toInt() shl 16); k += 3; return x / 8388608f }; for (i in 0 until n) { l[i] = s(); r[i] = s() }; return Pcm(l, r, d.getInt(24)) }
+    fun read(f: File): Pcm { val d = ByteBuffer.wrap(f.readBytes()).order(ByteOrder.LITTLE_ENDIAN); val n = (d.capacity() - 44) / 6; require(n > 0 && d.getInt(24) in RATES) { "Damaged sample" }; val l = FloatArray(n); val r = FloatArray(n); var k = 44; fun s(): Float { val x = (d.get(k).toInt() and 255) or ((d.get(k + 1).toInt() and 255) shl 8) or (d.get(k + 2).toInt() shl 16); k += 3; return x / 8388608f }; for (i in 0 until n) { l[i] = s(); r[i] = s() }; return Pcm(l, r, d.getInt(24)) }
+}
+
+/** The only place that gives samples their file names, one at a time, so that two imports never write to the same file. */
+object SampleFiles {
+    /** Stores what [write] makes as [title].wav, with a number when that is taken, and returns the name. */
+    @Synchronized fun add(dir: File, title: String, write: (File) -> Unit): String {
+        val tmp = File.createTempFile("new", ".tmp", dir)
+        try { write(tmp); var f = File(dir, "$title.wav"); var k = 2; while (f.exists()) f = File(dir, "$title ${k++}.wav"); if (!tmp.renameTo(f)) throw IOException("The sample could not be stored"); return f.name } finally { tmp.delete() }
+    }
 }
 
 /** The player's own sounds: anything Android can decode, kept as WAV inside the app. */
 class Samples(private val ctx: Context) {
-    val dir = File(ctx.filesDir, "samples").apply { mkdirs() }; private val cache = HashMap<String, Pcm>()
+    val dir = File(ctx.filesDir, "samples").apply { mkdirs() }; private val cache = java.util.concurrent.ConcurrentHashMap<String, Pcm>()
     fun names() = dir.list()?.filter { it.endsWith(".wav") }?.sorted() ?: emptyList()
     fun get(name: String): Pcm? = cache[name] ?: try { Wav.read(File(dir, File(name).name)).also { cache[name] = it } } catch (_: Exception) { null }
     /** Decodes [uri] (up to 30 seconds) and returns the name it was stored under. Call from a background thread. */
     fun import(uri: Uri): String {
         var title = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Sample"
         title = title.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9 _-]"), "").trim().take(28).ifEmpty { "Sample" }
-        val p = decode(uri); var name = "$title.wav"; var k = 2; while (File(dir, name).exists()) name = "$title ${k++}.wav"; Wav.write(File(dir, name), p); return name
+        val p = decode(uri); return SampleFiles.add(dir, title) { Wav.write(it, p) }
     }
     private fun decode(uri: Uri): Pcm {
         val ex = MediaExtractor(); var codec: MediaCodec? = null
