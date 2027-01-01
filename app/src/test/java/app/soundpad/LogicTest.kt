@@ -38,4 +38,15 @@ class LogicTest {
     }
     @Test fun clipsDoubleAndResize() { val c = Clip(BAR, arrayListOf(Note(0, 24, 60), Note(192, 24, 62))); c.lane(21)[3] = .5f; c.double(); assertEquals(4, c.notes.size); assertEquals(BAR * 2, c.len); assertEquals(.5f, c.lanes[21]!![19], 0f); c.resize(BAR); assertEquals(16, c.lanes[21]!!.size) }
     @Test fun wavRoundTrip() { val f = File.createTempFile("wav", ".wav"); val a = FloatArray(1000) { kotlin.math.sin(it / 9f) * .8f }; Wav.write(f, Pcm(a, a, 44100)); val b = Wav.read(f); assertEquals(44100, b.rate); for (i in a.indices) assertEquals(a[i], b.l[i], 1e-5f); f.delete() }
+    private fun dirOf(n: String) = java.nio.file.Files.createTempDirectory(n).toFile()
+    @Test fun bundlesCarrySamplesAndNeverReplaceADifferentOne() {
+        val one = dirOf("one"); val two = dirOf("two"); fun tone(k: Float) = FloatArray(500) { kotlin.math.sin(it * k) }.let { Pcm(it, it, 44100) }
+        Wav.write(File(one, "Hit.wav"), tone(.1f)); Wav.write(File(two, "Hit.wav"), tone(.2f)); val before = File(two, "Hit.wav").readBytes()
+        val p = Demo.make(); p.tracks[0].samples[2] = "Hit.wav"; val o = java.io.ByteArrayOutputStream(); Bundle.write(o, p.json(), one)
+        val q = Bundle.read(o.toByteArray().inputStream(), two); assertEquals("Hit 2.wav", q.tracks[0].samples[2]); assertArrayEquals(File(one, "Hit.wav").readBytes(), File(two, "Hit 2.wav").readBytes()); assertArrayEquals(before, File(two, "Hit.wav").readBytes())
+        assertEquals("Hit 2.wav", Bundle.read(o.toByteArray().inputStream(), two).tracks[0].samples[2]); assertEquals(2, two.list()!!.size); assertEquals(p.json(), Bundle.read(p.json().byteInputStream(), two).json())
+        // for the tests of the desktop app, and from it
+        System.getenv("SOUNDPAD_EXCHANGE")?.let { d -> File(d, "from-android.soundpad").outputStream().use { Bundle.write(it, p.json(), one) }; val x = Bundle.read(File(d, "from-desktop.soundpad").inputStream(), dirOf("three")); assertEquals(p.json(), x.json()) }
+        one.deleteRecursively(); two.deleteRecursively()
+    }
 }
