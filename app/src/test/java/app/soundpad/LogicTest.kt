@@ -49,4 +49,18 @@ class LogicTest {
         System.getenv("SOUNDPAD_EXCHANGE")?.let { d -> File(d, "from-android.soundpad").outputStream().use { Bundle.write(it, p.json(), one) }; val x = Bundle.read(File(d, "from-desktop.soundpad").inputStream(), dirOf("three")); assertEquals(p.json(), x.json()) }
         one.deleteRecursively(); two.deleteRecursively()
     }
+    private fun zip(vararg e: Pair<String, ByteArray>): ByteArray { val o = java.io.ByteArrayOutputStream(); java.util.zip.ZipOutputStream(o).use { z -> for ((n, b) in e) { z.putNextEntry(java.util.zip.ZipEntry(n)); z.write(b); z.closeEntry() } }; return o.toByteArray() }
+    private fun fails(f: () -> Unit) = try { f(); false } catch (_: java.io.IOException) { true }
+    @Test fun damagedBundlesAreRefused() {
+        val d = dirOf("bad"); val f = File(d, "T.wav"); val w = FloatArray(500) { .1f }; Wav.write(f, Pcm(w, w, 44100)); val good = f.readBytes(); f.delete(); val j = "project.json" to Demo.make().json().toByteArray()
+        for (rate in listOf(-48000, 0, 999, Int.MAX_VALUE)) { val b = good.copyOf(); java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(24, rate); assertTrue("$rate", fails { Bundle.read(zip(j, "samples/T.wav" to b).inputStream(), d) }); val g = File(d, "x"); g.writeBytes(b); assertTrue(runCatching { Wav.read(g) }.isFailure); g.delete() }
+        // the same name twice; Java will not write that, so the second name is changed in the finished file
+        val o = String(zip(j, "samples/A1.wav" to good, "samples/A2.wav" to good), Charsets.ISO_8859_1).replace("A2.wav", "A1.wav").toByteArray(Charsets.ISO_8859_1); assertTrue(fails { Bundle.read(o.inputStream(), d) })
+        assertTrue(fails { Bundle.read(zip(j, *Array(TRACKS * PADS + 1) { "samples/$it.wav" to good }).inputStream(), d) }); d.deleteRecursively()
+    }
+    @Test fun aMissingSampleIsNotLeftOutSilently() { val d = dirOf("gone"); val p = Demo.make(); p.tracks[0].samples[2] = "Gone.wav"; val o = java.io.ByteArrayOutputStream(); assertTrue(fails { Bundle.write(o, p.json(), d) }); assertEquals(0, o.size()); d.deleteRecursively() }
+    @Test fun importsAtTheSameTimeKeepTheirOwnFiles() {
+        val d = dirOf("many"); val names = java.util.Collections.synchronizedList(ArrayList<Pair<String, Int>>()); (0 until 24).map { i -> kotlin.concurrent.thread { names.add(SampleFiles.add(d, "Hit") { it.writeText("$i") } to i) } }.forEach { it.join() }
+        assertEquals(24, names.map { it.first }.toSet().size); for ((n, i) in names) assertEquals("$i", File(d, n).readText()); assertEquals(24, d.list()!!.size); d.deleteRecursively()
+    }
 }
