@@ -69,6 +69,31 @@ class PagesTest : Player() {
         press(SEL); val o = main { s.t.octave }; press(main { ui.input.playKey(12) }); assertEquals(o - 1, main { s.t.octave }); press(main { ui.input.playKey(13) }); assertEquals(o, main { s.t.octave }); press(SEL); main { s.bus = 0; ui.relayout() }; tapOn("kit"); press(DN, A); assertTrue(main { s.t.preset }.isNotEmpty())
     }
 
+    // ---- effects, mixer, tape ----
+    private fun moves(b: Int, id: Int, key: String = "p$b.$id") { val v = main { s.get(b, id) }; turn(key, if (v > .5f) -1f else 1f); assertNotEquals("value $id of $b", v, main { s.get(b, id) }) }
+    private fun flips(key: String, b: Int, id: Int) { val v = main { s.get(b, id) }; tapOn(key); assertEquals("$key", 1 - v, main { s.get(b, id) }, 0f); tapOn(key); assertEquals(v, main { s.get(b, id) }, 0f) }
+    @Test fun effectsAreChosenMovedAndSwitchedOff() {
+        tune(); main { ui.goto("FX"); for (k in 0 until SLOTS) s.set(4, P.fx(k, 0), 0f); ui.relayout() }; fun kind(k: Int) = main { Params.FX[s.get(4, P.fx(k, 0)).toInt()] }
+        tapOn("fx0"); pick("Delay"); main { ui.relayout() }; assertEquals("Delay", kind(0)); flips("on0", 4, P.fx(0, 1)); val id = P.fx(0, 4); moves(4, id, "f0.2"); val v = main { s.get(4, id) }
+        main { s.clip!!.lane(id)[0] = .25f }; tapOn("dn0"); main { ui.relayout() }; assertEquals(listOf("Empty", "Delay"), listOf(kind(0), kind(1))); assertEquals(v, main { s.get(4, id + 10) }, 0f); assertEquals("the recorded movement goes along", .25f, main { s.clip!!.lanes[id + 10]!![0] }, 0f); tapOn("up1"); main { ui.relayout() }; assertEquals("Delay", kind(0)); tapOn("up0"); assertEquals("Delay", kind(0)); main { ui.focus(ctl("fx0")) }; press(X); assertEquals("Empty", kind(0))
+    }
+    @Test fun everyControlOfTheMixer() {
+        main { ui.goto("MIXER") }; for (b in 0 until BUSES) { moves(b, P.VOL, "vol$b"); if (b == MASTER) moves(b, P.LIM_GAIN) else { moves(b, P.PAN); flips("m$b", b, P.MUTE) }; if (b < TRACKS) { moves(b, P.SEND_A); moves(b, P.SEND_B); flips("s$b", b, P.SOLO) } }
+        main { s.bus = 0 }; tapOn("n3"); assertEquals(3, main { s.bus }); tapOn("n3"); assertEquals("FX", main { ui.page.name })
+    }
+    @Test fun muteAndSoloAreHeard() { main { ui.goto("MIXER") }; press(KeyEvent.KEYCODE_BUTTON_START); until("drums") { s.live.peak(0, 0) > .05f }; tapOn("m0"); until("muted") { s.live.peak(0, 0) < .001f }; tapOn("m0"); until("back") { s.live.peak(0, 0) > .05f }; tapOn("s1"); until("another one alone") { s.live.peak(0, 0) < .001f }; main { s.stop() } }
+    @Test fun theTapeMachine() {
+        main { ui.goto("TAPE") }; flips("on", MASTER, P.T_ON); val seen = HashSet<List<Float>>(); for (i in 0..4) { tapOn("m$i"); assertEquals(1f, main { s.get(MASTER, P.T_ON) }, 0f); assertTrue("machine $i is like another one", seen.add(main { (P.T_DRIVE..P.T_MIX).map { s.get(MASTER, it) } })) }
+        for (id in listOf(P.T_DRIVE, P.T_BIAS, P.T_WOW, P.T_FLUTTER, P.T_HISS, P.T_AGE, P.T_MIX, P.LIM_GAIN, P.T_STOP)) moves(MASTER, id); main { s.set(MASTER, P.T_HISS, 0f) }; press(KeyEvent.KEYCODE_BUTTON_START); until("sound") { s.live.peak(MASTER, 0) > .05f }; tapOn("stop"); until("the reels stand", 10000) { s.live.peak(MASTER, 0) < .01f }; tapOn("stop"); until("they run again") { s.live.peak(MASTER, 0) > .05f }; main { s.stop() }
+    }
+    /** What one button lets go, another one still holds. */
+    @Test fun twoButtonsAtOnce() {
+        val got = ArrayList<String>(); val t = object : Input.Target { override val playMode = false; override fun act(a: Act, down: Boolean, repeat: Boolean) { got.add("$a ${if (repeat) "again" else if (down) "down" else "up"}") }; override fun pad(i: Int, down: Boolean) {} }
+        main { val i = Input(s.prefs); i.target = t; fun k(c: Int, down: Boolean) = i.key(KeyEvent(if (down) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP, c))
+            k(DN, true); k(RT, true); k(RT, false); got.clear(); i.frame(System.currentTimeMillis() + 1000); assertEquals(listOf("DOWN again"), got); k(DN, false); got.clear(); i.frame(System.currentTimeMillis() + 5000); assertTrue(got.isEmpty())
+            k(Y, true); k(KeyEvent.KEYCODE_SHIFT_LEFT, true); got.clear(); k(Y, false); assertTrue("$got", got.isEmpty()); k(KeyEvent.KEYCODE_SHIFT_LEFT, false); assertEquals(listOf("FINE up"), got) }
+    }
+
     // ---- setup ----
     @Test fun projectsAreSavedReplacedOpenedAndDeleted() {
         main { for (n in s.projects()) s.delete(n); ui.goto("SETUP"); s.changed = false }; for (k in listOf("open", "del")) { tapOn(k); assertEquals("Nothing saved yet", main { s.message }) }
@@ -80,7 +105,7 @@ class PagesTest : Player() {
         main { ui.goto("SETUP") }; tapOn("tab2"); val c = main { s.countIn }; tapOn("count"); assertNotEquals(c, main { s.countIn }); turn("rq", -1f); turn("rq", -1f); assertEquals(0, main { s.recSnap }); tapOn("panic"); tapOn("tab1"); tapOn("play3"); press(Y); assertEquals(Y, main { ui.input.playKey(3) }); tapOn("usual"); pick("Put back"); assertNotEquals(Y, main { ui.input.playKey(3) })
         main { s.changed = false }; var asked = 0; main { ui.onOpenFile = { asked++ }; ui.onSaveFile = { asked++ } }; val t = main { ctl("tab0") }; tap(t.cx, t.cy); tapOn("fopen"); tapOn("fsave"); assertEquals(2, asked)
     }
-    @Test fun anExportCanBeCancelled() { tune(); main { s.clip!!.resize(BAR * 16); s.setBpm(40f); ui.goto("SETUP") }; tapOn("stems"); main { s.export(false); ui.relayout() }; tapOn("stopx"); until("cancelled", 20000) { s.busy == null }; assertEquals("Export cancelled", main { s.message }) }
+    @Test fun anExportCanBeCancelled() { tune(); main { s.editSong { s.p.tracks[4].blocks.add(Block(0, 250, 0)) }; s.setBpm(40f); ui.goto("SETUP") }; tapOn("stems"); main { s.export(false); ui.relayout() }; tapOn("stopx"); until("cancelled", 20000) { s.busy == null }; assertEquals("Export cancelled", main { s.message }) }
 
     // ---- the bar on top ----
     @Test fun theBarOnTop() {

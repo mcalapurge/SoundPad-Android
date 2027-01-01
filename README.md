@@ -8,7 +8,7 @@
 
 Clips and a song timeline, piano roll and step grid, synths, drums, effects, a mixer and tape.
 
-![Android 14+](https://img.shields.io/badge/Android-14%2B-8BD17C?style=flat-square&labelColor=1c1c1c) ![Made for RG477V](https://img.shields.io/badge/made%20for-RG477V-FFAD56?style=flat-square&labelColor=1c1c1c) ![Screen 1280x960](https://img.shields.io/badge/screen-1280%C3%97960-4FC1E0?style=flat-square&labelColor=1c1c1c) ![Version 1.1.1 beta](https://img.shields.io/badge/version-1.1.1%20beta-C58AEC?style=flat-square&labelColor=1c1c1c)
+![Android 14+](https://img.shields.io/badge/Android-14%2B-8BD17C?style=flat-square&labelColor=1c1c1c) ![Made for RG477V](https://img.shields.io/badge/made%20for-RG477V-FFAD56?style=flat-square&labelColor=1c1c1c) ![Screen 1280x960](https://img.shields.io/badge/screen-1280%C3%97960-4FC1E0?style=flat-square&labelColor=1c1c1c) ![Version 0.1.0-alpha](https://img.shields.io/badge/version-0.1.0--alpha-C58AEC?style=flat-square&labelColor=1c1c1c)
 
 [Install](#install) · [On the RG477V](#on-the-rg477v) · [Screenshots](#screenshots) · [Features](#what-is-in-it) · [Controls](#controls) · [Recording](#recording) · [Build](#build)
 
@@ -18,7 +18,7 @@ Clips and a song timeline, piano roll and step grid, synths, drums, effects, a m
 > **This project is in no way associated with Ableton, Image-Line (FL Studio), Roland, Anbernic or any other maker of music gear, software or handhelds.** Names such as 303, 808, 909 and JP only describe the kind of sound. Everything was written for this app; no outside samples are included.
 
 > [!WARNING]
-> **The APK is signed with a test key, not a proper release key**, and it is not on Google Play. Android may warn you before installing it. This is beta software and comes without any warranty.
+> **The APK is signed with a test key, not a proper release key**, and it is not on Google Play. Android may warn you before installing it. This is alpha software and comes without any warranty.
 
 Also for **Windows, SteamOS and Mac**: [SoundPad-Desktop](https://github.com/mcalapurge/SoundPad-Desktop). Projects can be moved between the two.
 

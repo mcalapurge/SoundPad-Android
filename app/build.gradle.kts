@@ -7,8 +7,9 @@ android {
         applicationId = "app.soundpad"
         minSdk = 34
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.1.1"
+        // Goes up with every release, whatever the name says: Android refuses an update with a lower one.
+        versionCode = 4
+        versionName = "0.1.0-alpha"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // The RG477V and the Apple-silicon emulator are both arm64.
         ndk { abiFilters += "arm64-v8a" }
