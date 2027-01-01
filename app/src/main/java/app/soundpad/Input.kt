@@ -48,14 +48,16 @@ class Input(private val prefs: SharedPreferences) {
         val n = nav.indexOf(c); val a = if (n >= 0) Act.entries[n] else KEYBOARD[c] ?: return; held[c] = a; begin(a)
     }
     private fun begin(a: Act) { if (a <= Act.RIGHT) { dir = a; since = System.currentTimeMillis(); next = since + 320 }; target?.act(a, true, false) }
-    private fun release(c: Int) { when (val h = held.remove(c)) { is Int -> target?.pad(h, false); is Act -> { if (dir == h) dir = null; target?.act(h, false, false) } } }
+    /** Two buttons can hold the same thing, which ends with the last of them; a direction that is still held goes on. */
+    private fun release(c: Int) { val h = held.remove(c) ?: return; if (held.containsValue(h)) return; if (h is Int) target?.pad(h, false) else if (h is Act) { if (dir == h) goOn(); target?.act(h, false, false) } }
+    private fun goOn() { dir = held.values.filterIsInstance<Act>().firstOrNull { it <= Act.RIGHT }; since = System.currentTimeMillis(); next = since + 320 }
     fun motion(e: MotionEvent): Boolean {
         if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.action != MotionEvent.ACTION_MOVE) return false; fun v(a: Int) = e.getAxisValue(a)
         fun edge(id: Int, x: Float, f: (Boolean) -> Unit) { val was = id in axes; val on = if (was) x > .35f else x > .6f; if (on != was) { if (on) { axes.add(id); lastPad = true } else axes.remove(id); f(on) } }
         fun asKey(c: Int, x: Float) = edge(c, x) { if (it) press(c) else release(c) }
         asKey(KeyEvent.KEYCODE_DPAD_LEFT, -v(MotionEvent.AXIS_HAT_X)); asKey(KeyEvent.KEYCODE_DPAD_RIGHT, v(MotionEvent.AXIS_HAT_X)); asKey(KeyEvent.KEYCODE_DPAD_UP, -v(MotionEvent.AXIS_HAT_Y)); asKey(KeyEvent.KEYCODE_DPAD_DOWN, v(MotionEvent.AXIS_HAT_Y))
         asKey(KeyEvent.KEYCODE_BUTTON_L2, maxOf(v(MotionEvent.AXIS_LTRIGGER), v(MotionEvent.AXIS_BRAKE))); asKey(KeyEvent.KEYCODE_BUTTON_R2, maxOf(v(MotionEvent.AXIS_RTRIGGER), v(MotionEvent.AXIS_GAS)))
-        val x = v(MotionEvent.AXIS_X); val y = v(MotionEvent.AXIS_Y); val h = abs(x) > abs(y); fun stick(a: Act, q: Float) = edge(1000 + a.ordinal, q) { if (it) begin(a) else { if (dir == a) dir = null; target?.act(a, false, false) } }
+        val x = v(MotionEvent.AXIS_X); val y = v(MotionEvent.AXIS_Y); val h = abs(x) > abs(y); fun stick(a: Act, q: Float) = edge(1000 + a.ordinal, q) { if (it) begin(a) else { if (dir == a) goOn(); target?.act(a, false, false) } }
         stick(Act.LEFT, if (h) -x else 0f); stick(Act.RIGHT, if (h) x else 0f); stick(Act.UP, if (h) 0f else -y); stick(Act.DOWN, if (h) 0f else y)
         fun big(a: Int, b: Int) = v(a).let { if (abs(it) > .12f) it else v(b) }
         val rx = big(MotionEvent.AXIS_Z, MotionEvent.AXIS_RX); val ry = -big(MotionEvent.AXIS_RZ, MotionEvent.AXIS_RY); val r = if (abs(rx) > abs(ry)) rx else ry; turn = if (abs(r) < .15f) 0f else r; if (turn != 0f) lastPad = true; return true

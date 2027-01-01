@@ -18,7 +18,7 @@ class Studio(private val ctx: Context) {
     var track = 0; private set; val slot = IntArray(TRACKS); var pad = 0
     val t get() = p.tracks[track]; val clip get() = t.clips[slot[track]]
     var rec = false; private set; var metro = prefs.getBoolean("metro", false); private set
-    var message = ""; private set; private var messageAt = 0L; var changed = false; private set; var busy: Export? = null; private set
+    var message = ""; private set; private var messageAt = 0L; var changed = false; internal set; var busy: Export? = null; private set
     var velocity get() = prefs.getInt("velocity", 100); set(v) { prefs.edit().putInt("velocity", v.coerceIn(1, 127)).apply() }
     var countIn get() = prefs.getBoolean("countIn", true); set(v) { prefs.edit().putBoolean("countIn", v).apply() }
     /** Recorded notes snap to this many ticks; 0 keeps them as played. */
@@ -145,8 +145,8 @@ class Studio(private val ctx: Context) {
     fun saveBundle(uri: Uri) { val j = p.json(); thread { val m = try { Bundle.check(Bundle.names(Project.parse(j)), samples.dir); (ctx.contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException("no access")).use { Bundle.write(it, j, samples.dir) }; "Saved to a file. Samples are in it too" } catch (e: Exception) { "Could not save: ${e.message}" }; ui.post { say(m) } } }
     private var opening = 0
     /** The screen stays usable while the file is read, so only the newest request counts, and only if the project is still the same. */
-    fun openBundle(uri: Uri) { say("Opening..."); val mine = ++opening; val was = p.json(); thread { try { val q = (ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException("no access")).use { Bundle.read(it, samples.dir) }; for (n in Bundle.names(q)) samples.get(n) // decoded here, so that the screen does not wait for it
-        ui.post { if (mine != opening) Unit else if (was != p.json()) say("Not opened, because the project changed meanwhile. Try again") else { open(q); changed = true; say("Opened ${q.name}") } } } catch (e: Exception) { ui.post { if (mine == opening) say("This file could not be opened: ${e.message}") } } } }
+    fun openBundle(uri: Uri) { say("Opening..."); val mine = ++opening; val now = p; val was = p.json(); thread { try { val q = (ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException("no access")).use { Bundle.read(it, samples.dir) }; for (n in Bundle.names(q)) samples.get(n) // decoded here, so that the screen does not wait for it
+        ui.post { if (mine != opening) Unit else if (p !== now || was != p.json()) say("Not opened, because the project changed meanwhile. Try again") else { open(q); changed = true; say("Opened ${q.name}") } } } catch (e: Exception) { ui.post { if (mine == opening) say("This file could not be opened: ${e.message}") } } } }
     fun export(stems: Boolean) {
         if (busy != null) return; val e = Export(ctx, Project.parse(p.json()), samples); busy = e; val s = IntArray(TRACKS) { live.slot(it).let { x -> if (x >= 0) x else slot[it] } }
         thread(priority = Thread.MIN_PRIORITY + 2) { val m = try { val f = e.run(s, stems); if (e.cancelled) "Export cancelled" else if (f.size == 1) "Saved to Music/SoundPad: ${f[0]}" else "Saved ${f.size} files to Music/SoundPad" } catch (x: Exception) { "Export failed: ${x.message}" }; ui.post { busy = null; say(m); version++ } }; version++

@@ -121,7 +121,7 @@ class Ui(ctx: Context, val s: Studio) : View(ctx), Input.Target {
     val g = Gfx(); val input = Input(s.prefs).also { it.target = this }; var onImport: (Int) -> Unit = {}; var onOpenFile: () -> Unit = {}; var onSaveFile: () -> Unit = {}
     override var playMode = false; private set; var fine = false; private set; var editing = false; private set; var inside = false; private set
     private val pages = listOf(ClipsPage(this), SongPage(this), NotesPage(this), PadsPage(this), SoundPage(this), FxPage(this), MixerPage(this), TapePage(this), IdeasPage(this), SetupPage(this)); var at = 0; private set; val page get() = pages[at]
-    private var menu: Menu? = null; private var version = -1; private var barFocus = ""; private var bar: List<Ctl> = emptyList(); private val touch = HashMap<Int, Ctl>(); private var okUsed = false; private var okHeld = false
+    var menu: Menu? = null; private set; /** The last question for a text. */ var typing: Pair<EditText, AlertDialog>? = null; private set; private var version = -1; private var barFocus = ""; private var bar: List<Ctl> = emptyList(); private val touch = HashMap<Int, Ctl>(); private var okUsed = false; private var okHeld = false
     private var sc = 1f; private var ox = 0f; private var oy = 0f; private var last = 0L; private var wake = 0L; var clock = 0L; private set
 
     init { isFocusable = true; isFocusableInTouchMode = true; defaultFocusHighlightEnabled = false; keepScreenOn = true; bar() ; relayout() }
@@ -141,7 +141,7 @@ class Ui(ctx: Context, val s: Studio) : View(ctx), Input.Target {
     /** A list to choose from; entries run down each column. */
     fun menu(title: String, items: List<String>, current: Int = -1, pick: (Int) -> Unit) { if (items.isEmpty()) return; menu = Menu(title, items, max(0, current), current, pick).also { it.show() }; touch.clear(); editing = false }
     fun ask(q: String, yes: String, f: () -> Unit) = menu(q, listOf("Cancel", yes)) { if (it == 1) f() }
-    fun type(title: String, text: String, done: (String) -> Unit) { input.clear(); val e = EditText(context).apply { setText(text); setSelectAllOnFocus(true); filters = arrayOf(InputFilter.LengthFilter(32)); setSingleLine() }; AlertDialog.Builder(context, android.R.style.Theme_Material_Dialog_Alert).setTitle(title).setView(e).setPositiveButton("OK") { _, _ -> e.text.toString().trim().takeIf { it.isNotEmpty() }?.let(done) }.setNegativeButton("Cancel", null).show() }
+    fun type(title: String, text: String, done: (String) -> Unit) { input.clear(); val e = EditText(context).apply { setText(text); setSelectAllOnFocus(true); filters = arrayOf(InputFilter.LengthFilter(32)); setSingleLine() }; typing = e to AlertDialog.Builder(context, android.R.style.Theme_Material_Dialog_Alert).setTitle(title).setView(e).setPositiveButton("OK") { _, _ -> e.text.toString().trim().takeIf { it.isNotEmpty() }?.let(done) }.setNegativeButton("Cancel", null).setOnDismissListener { typing = null }.show() }
 
     // ---- top bar ----
     private fun bar() {
