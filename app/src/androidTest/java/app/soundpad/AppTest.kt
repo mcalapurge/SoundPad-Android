@@ -57,6 +57,10 @@ class AppTest {
     @Test fun openingAFileNeverDiscardsNewerEdits() {
         val f = File(ins.targetContext.cacheDir, "y.soundpad"); main { s.setBpm(91f); s.saveBundle(Uri.fromFile(f)) }; until("saved") { s.message.startsWith("Saved to a file") }
         main { s.openBundle(Uri.fromFile(f)); s.setBpm(133f) }; until("refused") { s.message.startsWith("Not opened") }; assertEquals(133f, main { s.p.bpm }, 0f)
+        for (change in listOf<() -> Unit>({ s.setSong(!s.p.songMode) }, { s.setQuant(if (s.p.quant == 0) 1 else 0) }, { s.saveAs("Renamed") }, { s.t.octave++ }, { s.t.chords = !s.t.chords })) { main { s.hush(); s.openBundle(Uri.fromFile(f)); change() }; until("refused") { s.message.startsWith("Not opened") } }
+        main { s.delete("Renamed") }
+        // an older request that fails later says nothing
+        main { s.openBundle(Uri.fromFile(File(f.path + ".none"))); s.openBundle(Uri.fromFile(f)) }; until("opened") { s.message.startsWith("Opened") }; pause(300); assertTrue(main { s.message }.startsWith("Opened")); assertEquals(91f, main { s.p.bpm }, 0f)
         main { s.setSample(3, "Nowhere.wav"); s.saveBundle(Uri.fromFile(f)) }; until("missing") { s.message.contains("Nowhere is missing") }; assertTrue(f.length() > 0); f.delete()
     }
     @Test fun songPlaysTheTimeline() { main { s.setSong(true) }; press(START); until("drums from the timeline") { s.live.playing && s.live.peak(0, 0) > .05f }; main { s.seek(16) }; until("lead at bar 17", 4000) { s.live.pos >= 16 * BAR && s.live.peak(4, 0) > .02f }; press(START) }
