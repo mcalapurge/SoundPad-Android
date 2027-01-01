@@ -1,14 +1,54 @@
+<div align="center">
+
+<img src="docs/mockups/hero.jpg" width="100%" alt="SoundPad's piano roll on a black RG477V">
+
 # SoundPad for Android
 
-A groovebox and small DAW for Android handhelds with built-in controls (made for 4:3, 1280x960, on the RG477V). Clips and a song timeline, a piano roll and step grid, synths, drums, effects, a mixer and tape.
+**A groovebox and small DAW for handhelds with built-in controls.**
 
-**This project is in no way associated with Ableton, Image-Line (FL Studio), Roland or any other maker of music gear or software.** Names such as 303, 808, 909 and JP only describe the kind of sound. Everything was written for this app; no outside samples are included.
+Clips and a song timeline, piano roll and step grid, synths, drums, effects, a mixer and tape.
+
+![Android 14+](https://img.shields.io/badge/Android-14%2B-8BD17C?style=flat-square&labelColor=1c1c1c) ![Made for RG477V](https://img.shields.io/badge/made%20for-RG477V-FFAD56?style=flat-square&labelColor=1c1c1c) ![Screen 1280x960](https://img.shields.io/badge/screen-1280%C3%97960-4FC1E0?style=flat-square&labelColor=1c1c1c)
+
+[Device requirements](#device-requirements) · [On the RG477V](#on-the-rg477v) · [Screenshots](#screenshots) · [Features](#what-is-in-it) · [Controls](#controls) · [Recording](#recording) · [Build](#build)
+
+</div>
+
+> [!NOTE]
+> **This project is in no way associated with Ableton, Image-Line (FL Studio), Roland, Anbernic or any other maker of music gear, software or handhelds.** Names such as 303, 808, 909 and JP only describe the kind of sound. Everything was written for this app; no outside samples are included.
 
 ## Device requirements
 
 - Needs Android 14 or newer and a 64-bit ARM processor.
 - Made for a 1280x960 screen.
 - Tested on an RG477V (GammaOS, Android 14) and on the Android 14 emulator. Bluetooth audio has not been tried; expect extra delay there.
+
+## On the RG477V
+
+<img src="docs/mockups/lineup.jpg" width="100%" alt="Four RG477V handhelds showing steps, pads, mixer and tape">
+<p align="center"><sub>Steps, pads, mixer and tape</sub></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/mockups/pair.jpg" alt="Black RG477V with clips, gray RG477V with the filter page"></td>
+<td width="50%"><img src="docs/mockups/closeup.jpg" alt="Close view of the drum pads"></td>
+</tr>
+<tr>
+<td align="center">Clips, and the acid filter</td>
+<td align="center">Drum pads, by touch or buttons</td>
+</tr>
+</table>
+
+<img src="docs/mockups/desk.jpg" width="100%" alt="Two RG477V handhelds on an orange surface with the song timeline and chord maker">
+<p align="center"><sub>Song timeline and chord maker</sub></p>
+
+<p align="center">
+<img src="docs/mockups/front-black.png" width="40%" alt="Front of a black RG477V with clips">
+&nbsp;&nbsp;
+<img src="docs/mockups/front-gray.png" width="40%" alt="Front of a gray RG477V with the oscillators">
+</p>
+
+<sub>These are 3D mockups with real app screenshots on the screen, not photos. The handheld is modelled by eye and is not an official Anbernic image.</sub>
 
 ## Screenshots
 
