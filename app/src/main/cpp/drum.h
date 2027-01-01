@@ -72,7 +72,7 @@ private:
             case SHAKER: { float c = fall(.02f + dc * dc * .25f), at = SR * (.002f + (1 - sn) * .03f), g = tanf(PI * clampf((4000 + tone * 8000) * k, 100, 18000) / SR); for (int i = 0; i < BL; i++, o.t++) { float e = o.t < at ? o.t / at : env(o.e1, c); o.f1.run(o.r.bi(), g, .7f, lp, bp, hp); a[i] = bp * e * .9f; } end = o.e1 < 1e-4f; break; }
             case ZAP: { float c = fall(.04f + dc * dc * .6f), c2 = fall(.008f + tone * .12f); for (int i = 0; i < BL; i++) { float s = env(o.e2, c2), y = osc(o.ph[0], 70 * k * (1 + (20 + sn * 60) * s * s)); a[i] = (y + .3f * ftanh(y * 4)) * env(o.e1, c) * .8f; } end = o.e1 < 1e-4f; break; }
             default: { // sample: tone = start point, snap = attack softness, full decay = play to the end
-                const Sample* s = o.s; if (!s || s->l.empty()) { o.on = false; return; } stereo = true; double n = (double)s->l.size() - 1; if (!o.t) { o.pos = tone * .95 * n; o.t = 1; o.e2 = 0; }
+                const Sample* s = o.s; if (!s || s->l.empty() || !(s->rate > 0 && s->rate <= 16)) { o.on = false; return; } stereo = true; double n = (double)s->l.size() - 1; if (!o.t) { o.pos = tone * .95 * n; o.t = 1; o.e2 = 0; }
                 double st = s->rate * powf(2, tn * 2); float c = dc > .99f ? 1 : fall(.01f + dc * dc * 3), at = 1 / (SR * (.0005f + sn * sn * .4f));
                 for (int i = 0; i < BL; i++) { if (o.pos >= n) { a[i] = b[i] = 0; end = true; continue; } size_t j = (size_t)o.pos; float x = (float)(o.pos - (double)j); o.e2 = std::min(1.f, o.e2 + at); float e = env(o.e1, c) * o.e2; a[i] = (s->l[j] + (s->l[j + 1] - s->l[j]) * x) * e; b[i] = (s->r[j] + (s->r[j + 1] - s->r[j]) * x) * e; o.pos += st; }
                 if (o.e1 < 1e-4f) end = true; }

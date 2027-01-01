@@ -39,7 +39,9 @@ object SampleFiles {
 class Samples(private val ctx: Context) {
     val dir = File(ctx.filesDir, "samples").apply { mkdirs() }; private val cache = java.util.concurrent.ConcurrentHashMap<String, Pcm>()
     fun names() = dir.list()?.filter { it.endsWith(".wav") }?.sorted() ?: emptyList()
-    fun get(name: String): Pcm? = cache[name] ?: try { Wav.read(File(dir, File(name).name)).also { cache[name] = it } } catch (_: Exception) { null }
+    /** Damaged files and when they were written, so that the screen never reads one a second time. */
+    private val damaged = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    fun get(name: String): Pcm? = cache[name] ?: run { val f = File(dir, File(name).name); val at = f.lastModified(); if (at == 0L || damaged[name] == at) null else try { Wav.read(f).also { cache[name] = it } } catch (_: Exception) { damaged[name] = at; null } }
     /** Decodes [uri] (up to 30 seconds) and returns the name it was stored under. Call from a background thread. */
     fun import(uri: Uri): String {
         var title = ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Sample"

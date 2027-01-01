@@ -109,7 +109,7 @@ private:
             case C_SEEK: { bool was = playing; if (was) startPlay((int64_t)c.a * U); break; }
             case C_LAUNCH: if (!playing) { setSlot(i, c.a); if (c.v > .5f) setQueue(i, c.a); } else setQueue(i, c.a); break;
             case C_FREE: for (auto& x : hand[i]) x.store(0, std::memory_order_relaxed); break; // automation takes over again
-            case C_PANIC: quietAll(); for (auto& t : tr) { t.drums.allOff(); t.synth.allOff(); } break;
+            case C_PANIC: quietAll(); for (auto& t : tr) { t.drums.allOff(); t.synth.cut(); } break;
         }
     }
     void take(int i, const Live& l) { taken.push({i, l.slot, l.start, (int)std::max<int64_t>(1, (pos - l.at) / U), l.pitch, l.vel}); }
