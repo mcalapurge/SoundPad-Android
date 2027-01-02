@@ -10,7 +10,7 @@ Clips and a song timeline, piano roll and step grid, synths, drums, effects, a m
 
 ![Android 14+](https://img.shields.io/badge/Android-14%2B-8BD17C?style=flat-square&labelColor=1c1c1c) ![Made for RG477V](https://img.shields.io/badge/made%20for-RG477V-FFAD56?style=flat-square&labelColor=1c1c1c) ![Screen 1280x960](https://img.shields.io/badge/screen-1280%C3%97960-4FC1E0?style=flat-square&labelColor=1c1c1c)
 
-[The family](#the-soundpad-family) · [Device requirements](#device-requirements) · [On the RG477V](#on-the-rg477v) · [Screenshots](#screenshots) · [Features](#what-is-in-it) · [Controls](#controls) · [Recording](#recording) · [Build](#build)
+[The family](#the-soundpad-family) · [Device requirements](#device-requirements) · [On the RG477V](#on-the-rg477v) · [Screenshots](#screenshots) · [Features](#what-is-in-it) · [Controls](#controls) · [Recording](#recording) · [Build from source](#build-from-source)
 
 </div>
 
@@ -134,9 +134,27 @@ Projects, autosaves and samples are excluded from Android cloud backup in builds
 
 A .soundpad project can contain up to 128 WAV samples. The expanded project must fit in 256 MiB, including at most 64 MiB of JSON and 128 MiB per sample. Keep the original if a larger project needs to be split.
 
-## Build
+## Build from source
 
-Open the project in Android Studio with JDK 17, the Android SDK, NDK and CMake installed. Select an ARM64 device or emulator and press **Run**.
+Use JDK 17 and Android Studio. In SDK Manager install Android SDK Platform 37, Android SDK Platform-Tools, the side-by-side NDK and CMake 3.22.1.
+
+```sh
+git clone https://github.com/mcalapurge/SoundPad-Android.git SoundPad
+cd SoundPad
+```
+
+Open `SoundPad` in Android Studio and let Gradle sync. Select an ARM64 device or emulator running Android 14 or newer and press **Run**.
+
+To build from a terminal, set `ANDROID_HOME` to your SDK directory or let Android Studio create `local.properties`. Run these commands from the project folder.
+
+```sh
+./gradlew :app:assembleDebug
+./gradlew :app:installDebug
+```
+
+The second command installs the app on a connected device or running emulator. On Windows use `gradlew.bat`. If Android reports a signing conflict, export your projects before uninstalling the existing app.
+
+### Development notes
 
 - The sound engine is C++ in `app/src/main/cpp` and plays through AAudio. The app is Kotlin in `app/src/main/java/app/soundpad`.
 - `Params.kt` and `core.h` must use the same parameter numbers; a unit test checks the main ones.
