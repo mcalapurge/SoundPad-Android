@@ -128,6 +128,12 @@ The open project is kept when you leave the app. SETUP > Project saves it under 
 
 **Save to a file...** writes a `.soundpad` file with the project and its samples, for another device or for [SoundPad on Windows, SteamOS and Mac](https://github.com/mcalapurge/SoundPad-Desktop) or [on the FM-1](https://github.com/mcalapurge/SoundPad-FM1#moving-projects). **Open a file...** reads one.
 
+Projects, autosaves and samples are excluded from Android cloud backup in builds from this source. Direct device transfer is still allowed. Export each project to a separate .soundpad file before uninstalling. Save any unused samples separately from their original sources.
+
+## Project file limits
+
+A .soundpad project can contain up to 128 WAV samples. The expanded project must fit in 256 MiB, including at most 64 MiB of JSON and 128 MiB per sample. Keep the original if a larger project needs to be split.
+
 ## Build
 
 Open the project in Android Studio with JDK 17, the Android SDK, NDK and CMake installed. Select an ARM64 device or emulator and press **Run**.

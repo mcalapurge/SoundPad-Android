@@ -56,7 +56,14 @@ class LogicTest {
         for (rate in listOf(-48000, 0, 999, Int.MAX_VALUE)) { val b = good.copyOf(); java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN).putInt(24, rate); assertTrue("$rate", fails { Bundle.read(zip(j, "samples/T.wav" to b).inputStream(), d) }); val g = File(d, "x"); g.writeBytes(b); assertTrue(runCatching { Wav.read(g) }.isFailure); g.delete() }
         // the same name twice; Java will not write that, so the second name is changed in the finished file
         val o = String(zip(j, "samples/A1.wav" to good, "samples/A2.wav" to good), Charsets.ISO_8859_1).replace("A2.wav", "A1.wav").toByteArray(Charsets.ISO_8859_1); assertTrue(fails { Bundle.read(o.inputStream(), d) })
-        assertTrue(fails { Bundle.read(zip(j, *Array(TRACKS * PADS + 1) { "samples/$it.wav" to good }).inputStream(), d) }); d.deleteRecursively()
+        assertTrue(fails { Bundle.read(zip(j, *Array(TRACKS * PADS + 1) { "samples/$it.wav" to good }).inputStream(), d) })
+        assertTrue(fails { Bundle.read(zip(j, "samples/../T.wav" to good).inputStream(), d) })
+        assertTrue(fails { Bundle.read(zip(j, "samples/T.wav" to good, "samples/B.wav" to byteArrayOf(1)).inputStream(), d) })
+        assertTrue(d.list()!!.isEmpty())
+        val out = java.io.ByteArrayOutputStream()
+        assertEquals(3, Bundle.copyLimited("abc".byteInputStream(), out, 3))
+        assertTrue(fails { Bundle.copyLimited("abcd".byteInputStream(), out, 3) })
+        d.deleteRecursively()
     }
     @Test fun aMissingSampleIsNotLeftOutSilently() { val d = dirOf("gone"); val p = Demo.make(); p.tracks[0].samples[2] = "Gone.wav"; val o = java.io.ByteArrayOutputStream(); assertTrue(fails { Bundle.write(o, p.json(), d) }); assertEquals(0, o.size()); d.deleteRecursively() }
     @Test fun importsAtTheSameTimeKeepTheirOwnFiles() {
