@@ -18,7 +18,7 @@ Clips and a song timeline, piano roll and step grid, synths, drums, effects, a m
 > **This project is in no way associated with Ableton, Image-Line (FL Studio), Roland, Anbernic or any other maker of music gear, software or handhelds.** Names such as 303, 808, 909 and JP only describe the kind of sound. Everything was written for this app; no outside samples are included.
 
 > [!WARNING]
-> **The APK is signed with a test key, not a proper release key**, and it is not on Google Play. Android may warn you before installing it. This is alpha software and comes without any warranty.
+> **The published 0.1.0-alpha APK is signed with a test key**, and it is not on Google Play. Android may warn you before installing it. This is alpha software and comes without any warranty.
 
 ## The SoundPad family
 
@@ -133,10 +133,16 @@ The open project is kept when you leave the app. SETUP > Project saves it under 
 
 **Save to a file...** writes a `.soundpad` file with the project and its samples, for another device or for [SoundPad on Windows, SteamOS and Mac](https://github.com/mcalapurge/SoundPad-Desktop) or [on the FM-1](https://github.com/mcalapurge/SoundPad-FM1#moving-projects). **Open a file...** reads one.
 
+Projects, autosaves and samples are excluded from Android cloud backup in builds from this source. Direct device transfer is still allowed. Export each project to a separate .soundpad file before uninstalling. Save any unused samples separately from their original sources.
+
+## Project file limits
+
+A .soundpad project can contain up to 128 WAV samples. The expanded project must fit in 256 MiB, including at most 64 MiB of JSON and 128 MiB per sample. Keep the original if a larger project needs to be split.
+
 ## Build
 
 - Open this folder in Android Studio and press Run, or build with `./gradlew assembleRelease` (Java 17 or newer, with the Android NDK and CMake).
-- The installable file ends up in `app/build/outputs/apk/release/app-release.apk`. It is signed with this computer's test key; use your own key before publishing it.
+- Release builds produce an unsigned APK. See [Signing](SIGNING.md) to sign and verify it. For local testing use `./gradlew assembleDebug`.
 - The sound engine is C++ in `app/src/main/cpp` and plays through AAudio. The app is Kotlin in `app/src/main/java/app/soundpad`.
 - `Params.kt` and `core.h` must use the same parameter numbers; a unit test checks the main ones.
 

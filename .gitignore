@@ -28,3 +28,12 @@ keystore.properties
 # Crash and heap dumps
 *.hprof
 hs_err_pid*
+
+# Local credentials and logs
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log

@@ -20,8 +20,6 @@ android {
         debug { enableUnitTestCoverage = hasProperty("coverage"); enableAndroidTestCoverage = hasProperty("coverage") }
         release {
             isMinifyEnabled = false
-            // Signed with this computer's test key; use your own before publishing.
-            signingConfig = signingConfigs.getByName("debug")
         }
     }
     compileOptions {
