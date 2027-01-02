@@ -72,6 +72,9 @@ class LogicTest {
     }
     @Test fun stepsThroughEveryScale() { for (sc in Theory.SCALES) for (root in 0..11) for (n in 20..99) { val up = Theory.step(n, 1, root, sc); val down = Theory.step(n, -1, root, sc); assertTrue("${sc.name} $root $n", down < n && n < up); assertTrue(Theory.inScale(up, root, sc) && Theory.inScale(down, root, sc)) } }
     @Test fun everyKindOfChordHasANameAndNotes() { for (sc in Theory.SCALES) for (type in Theory.CHORDS.indices) for (d in 0..6) { val c = Chord(d, type, d % 3); val n = Theory.chord(c, 9, sc); assertTrue("${sc.name} $type $d: $n", n.size >= 2 && n.all { it in 0..127 }); assertTrue(Theory.chordName(c, 9, sc).isNotEmpty()) } }
-    /** The Setup page and the download both take the version from the build, the README has to follow. */
-    @Test fun theReadmeNamesThisVersion() { val v = Regex("versionName = \"(.*?)\"").find(File("build.gradle.kts").readText())!!.groupValues[1]; assertTrue("README.md does not mention $v", v in File("../README.md").readText()) }
+    @Test fun readmeDocumentsTheLocalBuild() {
+        val readme = File("../README.md").readText()
+        assertTrue("Document how to build the debug APK", ":app:assembleDebug" in readme)
+        assertTrue("Document how to install the debug APK", ":app:installDebug" in readme)
+    }
 }

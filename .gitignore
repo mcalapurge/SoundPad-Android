@@ -1,39 +1,46 @@
-# Gradle / Kotlin build output
+# Android build output and machine settings
 .gradle/
 .kotlin/
 build/
 captures/
 .externalNativeBuild/
 .cxx/
-
-# IDE and machine-specific
-.idea/
-*.iml
 local.properties
-
-# OS
-.DS_Store
-._*
-
-# Packaged apps
 *.apk
+*.apks
 *.aab
-
-# Signing keys and secrets
-*.jks
-*.keystore
-keystore.properties
-.env
-
-# Crash and heap dumps
+*.idsig
 *.hprof
 hs_err_pid*
 
-# Local credentials and logs
+# Local tools and editor files
+.idea/
+*.iml
+.playwright-mcp/
+*.swp
+*.swo
+__pycache__/
+*.pyc
+.DS_Store
+._*
+
+# Local projects, temporary files and profiling
+*.soundpad
+*.soundpad.bak
+*.part
+*.tmp
+*.profraw
+*.profdata
+*.log
+
+# Local credentials and signing keys
+.env
 .env.*
 !.env.example
 *.pem
 *.key
 *.p12
 *.pfx
-*.log
+*.jks
+*.keystore
+keystore.properties
